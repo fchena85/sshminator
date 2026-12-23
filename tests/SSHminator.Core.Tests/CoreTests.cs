@@ -178,7 +178,7 @@ public sealed class CoreTests
     public void AnsiSyntaxHighlighter_ColorsCiscoAndPreservesExistingAnsi()
     {
         var cisco = "Gi2/0/20  to FWB-ETH1  connected  trunk  a-full  a-1000\r\n" +
-                    "Gi2/0/21  disabled  192.168.254.13\r\n" +
+                    "Gi2/0/21  disabled  198.51.100.10\r\n" +
                     "Gi2/0/17  notconnect  600";
 
         var highlighted = SSHminator.Core.SSH.AnsiSyntaxHighlighter.HighlightIfPlain(cisco);
@@ -186,7 +186,7 @@ public sealed class CoreTests
         Assert.Contains("\x1b[32mconnected\x1b[0m", highlighted);
         Assert.Contains("\x1b[31mdisabled\x1b[0m", highlighted);
         Assert.Contains("\x1b[33mnotconnect\x1b[0m", highlighted);
-        Assert.Contains("\x1b[94m192.168.254.13\x1b[0m", highlighted);
+        Assert.Contains("\x1b[94m198.51.100.10\x1b[0m", highlighted);
 
         // Existing ANSI output from Linux must remain untouched
         var alreadyColored = "\x1b[32mubuntu@host\x1b[0m:~$ ";

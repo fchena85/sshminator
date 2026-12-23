@@ -1,0 +1,12 @@
+name: Sugerencia de mejora
+description: Proponer una nueva función o mejora visual
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: ¿Qué función te gustaría agregar?
+      description: Describí la mejora y cómo te ayudaría en tu flujo diario.
+    validations:
+      required: true

@@ -1,0 +1,28 @@
+name: Reporte de error
+description: Informar un bug o comportamiento inesperado en la aplicación
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Descripción del problema
+      description: Explicá qué ocurrió y qué esperabas que sucediera.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Pasos para reproducirlo
+      placeholder: |
+        1. Abrir...
+        2. Hacer clic en...
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Versión de Windows
+      placeholder: "Ej: Windows 11 24H2 / Windows 10 22H2"
+    validations:
+      required: true

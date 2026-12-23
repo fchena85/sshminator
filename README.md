@@ -1,42 +1,81 @@
-# SSHminator
+<div align="center">
 
-Administrador moderno, oscuro y **100% portable** de conexiones **SSH** y **RDP** para Windows, con consola desplegable desde arriba al estilo **Guake** de Linux.
+# ⚡ SSHminator
 
-## Características principales
+**Gestor moderno, oscuro y 100% portable de conexiones SSH, SFTP, RDP y CMD para Windows, con consola desplegable estilo Guake.**
 
-- **Interfaz moderna oscura** inspirada en Termius / Windows Terminal con paleta Midnight Slate, acentos cian y esmeralda, y badges visuales por protocolo (`SSH` / `RDP`).
-- **Carpetas y subcarpetas**: organizá tus equipos por cliente, entorno o red, con contadores de servidores, colores distintivos y menú contextual completo (agregar SSH/RDP dentro de una carpeta, crear subcarpetas, editar, duplicar, eliminar).
-- **Búsqueda instantánea** por nombre, IP/hostname, usuario, protocolo o carpeta.
-- **Conexiones SSH y RDP completas**:
-  - Pregunta nombre, carpeta, tipo (`SSH` o `RDP`), IP/hostname, puerto (por defecto `22` / `3389`), usuario, password y notas.
-  - Para **SSH**: selector de versión (**SSH-2 recomendado** / **SSH-1 legado** con aviso de protocolo obsoleto). Terminal interactiva real basada en **xterm.js** (colores ANSI, `vim`, `htop`, copiar/pegar con clic derecho o `Ctrl+Shift+C`/`V`, redimensionamiento dinámico PTY) usando **SSH.NET** sin dependencias externas.
-  - Para **RDP**: escritorio remoto **embebido en pestañas** nativo de Windows (`mstscax` ActiveX vía `AxHost` con fallback automático entre versiones 10/9/8/7), ajuste inteligente de pantalla (*Smart Sizing*), pantalla completa y botón para abrir en `mstsc.exe` externo cuando lo necesites.
-- **Múltiples sesiones simultáneas**: abrí varios servidores SSH y RDP al mismo tiempo (incluso varias instancias del mismo equipo). Todas las sesiones permanecen vivas e instantáneas al cambiar de pestaña.
-- **Modo Guake desplegable**:
-  - Se oculta y despliega suavemente desde el borde superior del monitor donde está el cursor.
-  - Atajo global configurable (**`F12`** por defecto; también podés usar `Ctrl+~`, `Alt+Space`, etc.).
-  - Opción de **ocultar automáticamente al perder el foco** y botón **Fijar** para mantenerla visible.
-  - Control de altura, ancho, opacidad y barra inferior para ocultar rápidamente.
-  - Vive en la **bandeja del sistema** (clic derecho para mostrar/ocultar, nueva conexión, configuración o salir).
-- **100% Portable**:
-  - Ejecutable autocontenido de un solo archivo (`SSHminator.exe`): no requiere instalación ni tener .NET instalado.
-  - Guarda carpetas, servidores y configuración en la subcarpeta `./data/` junto al ejecutable (si la carpeta es de solo lectura, usa `%LOCALAPPDATA%\SSHminator` como respaldo).
-  - Cifrado de contraseñas con **Windows DPAPI** por usuario (activable/desactivable en Configuración) y **exportación/importación JSON**.
+[![Build Portable Windows Executable](https://github.com/fchena85/sshminator/actions/workflows/build-windows.yml/badge.svg)](https://github.com/fchena85/sshminator/actions/workflows/build-windows.yml)
+[![CodeQL Security Scan](https://github.com/fchena85/sshminator/actions/workflows/codeql.yml/badge.svg)](https://github.com/fchena85/sshminator/actions/workflows/codeql.yml)
+![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0078D6?logo=windows&logoColor=white)
+![Runtime](https://img.shields.io/badge/.NET-8.0%20Self--Contained-512BD4?logo=dotnet&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/License-MIT-10B981.svg)](LICENSE)
 
-## Descargar el ejecutable portable
+</div>
 
-Cada vez que se sube un cambio a `main`, **GitHub Actions** compila automáticamente la versión portable de Windows x64:
+---
 
-1. Ir a la pestaña **Actions** en este repositorio.
-2. Abrir la ejecución más reciente de **Build Portable Windows Executable**.
-3. Descargar el artefacto **`SSHminator-win-x64-portable`** (incluye `SSHminator.exe`, carpeta `data/` y guía rápida) o **`SSHminator-exe`**.
+## ✨ Vista previa
 
-> **Requisitos en Windows:** Windows 10 o Windows 11 (x64). En Windows 11 **Microsoft Edge WebView2 Runtime** ya viene preinstalado; en Windows 10 instalá *WebView2 Runtime (Evergreen)* si aún no lo tenés.
+> *Todas las capturas utilizan direcciones IP de documentación (RFC 5737) y datos ficticios.*
 
-## Compilar desde el código fuente
+### Panel principal y organización por carpetas (estilo Guake)
+![Dashboard principal](docs/images/dashboard.jpg)
+
+### Consola SSH dividida con SFTP integrado y resaltado de sintaxis
+![Vista dividida SSH y SFTP](docs/images/ssh-sftp-split.jpg)
+
+### Visor integrado de certificados X.509 (`.pem`, `.crt`, `.cer`)
+![Visor de certificados](docs/images/certificate-viewer.jpg)
+
+---
+
+## 🚀 Características principales
+
+| Área | Funcionalidades |
+| :--- | :--- |
+| **🖥️ Modo Guake desplegable** | Se oculta y despliega suavemente desde el borde superior del monitor activo con un atajo global configurable (**`F12`** por defecto, `Ctrl+~`, `Ctrl+T`, etc.). Soporta ocultamiento automático al perder el foco, botón **Fijar**, altura hasta **100%**, ancho, opacidad y bandeja del sistema. |
+| **📁 Carpetas y búsqueda** | Carpetas y subcarpetas anidadas con colores distintivos, contador de equipos, ordenamiento **A → Z / Z → A** y búsqueda instantánea por nombre, IP/hostname, usuario, protocolo o carpeta. |
+| **🔐 SSH interactivo + Colores** | Terminal real basada en **xterm.js** + **SSH.NET** (sin binarios externos). Resaltado automático de sintaxis en tiempo real para equipos sin color ANSI (switches Cisco IOS, interfaces `Gi`/`Te`/`Po`, estados `connected`/`notconnect`/`disabled`, IPs y logs). |
+| **📂 SFTP en panel dividido** | Clic derecho sobre cualquier pestaña SSH → **Conectar por SFTP**: divide la vista con SSH a la izquierda y SFTP a la derecha. Permite subir/descargar con **barra y porcentaje de progreso**, editar archivos en línea (`Ctrl+S`), crear/renombrar/eliminar carpetas y abrir certificados `.pem`/`.crt`/`.cer` en el **Visor de certificados** (*General* y *Detalles*). |
+| **🪟 RDP embebido en pestañas** | Escritorio remoto nativo de Windows (`mstscax` ActiveX) directamente en pestañas, con *Smart Sizing*, portapapeles compartido, pantalla completa y apertura rápida en `mstsc.exe` cuando se requiera. |
+| **⌘ CMD con batch y 2° plano** | Consolas locales `cmd.exe` sobre **Windows ConPTY** con comandos prefijados al iniciar, botón para re-ejecutar, y opción de **ocultar la pestaña en segundo plano** (con indicador para restaurarla en cualquier momento). |
+| **🎨 Temas y fuentes** | 9 paletas incluidas (**Midnight Slate**, **Git Dark**, **Git Light**, **Tango**, **Dracula**, **One Dark**, **Monokai**, **Solarized Dark**, **Nord**) y presets de fuentes monoespaciadas (`Cascadia Code`, `Consolas`, `JetBrains Mono`, `Fira Code`, etc.) aplicados en vivo. |
+| **🔑 Credenciales flexibles** | Guardá contraseñas cifradas con **Windows DPAPI** por usuario, o dejá usuario y password vacíos para que te los solicite al momento de conectar. |
+| **🎒 100% Portable** | Ejecutable único autocontenido (`SSHminator.exe`): no requiere instalación ni tener .NET instalado. Guarda todo en `./data/` junto al ejecutable (incluye exportar/importar JSON). |
+
+---
+
+## 📥 Descarga rápida (Portable Windows x64)
+
+1. Abrí la pestaña [**Actions → Build Portable Windows Executable**](https://github.com/fchena85/sshminator/actions/workflows/build-windows.yml) (o la sección **Releases** cuando haya etiquetas `v*`).
+2. Entrá en la ejecución más reciente con estado verde (`✓`).
+3. Descargá **`SSHminator-win-x64-portable`** (ZIP con `SSHminator.exe`, carpeta `data/` y guía rápida) o **`SSHminator-exe`**.
+4. Descomprimí y ejecutá `SSHminator.exe`.
+
+> **Requisitos en Windows:** Windows 10 o Windows 11 (x64). En Windows 11 **Microsoft Edge WebView2 Runtime** viene preinstalado; en Windows 10 instalá *WebView2 Runtime (Evergreen)* si aún no lo tenés.
+
+---
+
+## ⌨️ Atajos y trucos útiles
+
+- **`F12`** (configurable en **⚙ Config**): Mostrar / ocultar la consola desplegable tipo Guake.
+- **Resaltar texto en SSH/CMD**: Copia automáticamente al portapapeles de Windows (estilo PuTTY / Linux X11).
+- **Clic derecho en SSH/CMD**: Pega directamente desde el portapapeles.
+- **Clic derecho en una pestaña**:
+  - En **SSH**: `Conectar por SFTP (panel dividido)`, `Abrir otra instancia`, `Cerrar pestaña`.
+  - En **CMD**: `Ocultar en segundo plano`, `Abrir otra instancia`, `Cerrar pestaña`.
+- **Clic derecho en una carpeta**: Crear conexión SSH, RDP, CMD o subcarpeta directamente dentro de ella.
+
+---
+
+## 🛠️ Compilar desde el código fuente
 
 ```powershell
-# Ejecutar pruebas unitarias del núcleo (Linux o Windows)
+# Clonar el repositorio
+git clone https://github.com/fchena85/sshminator.git
+cd sshminator
+
+# Ejecutar pruebas unitarias del núcleo (Windows o Linux)
 dotnet test tests/SSHminator.Core.Tests/SSHminator.Core.Tests.csproj -c Release
 
 # Publicar ejecutable portable de Windows x64 (desde Windows)
@@ -50,26 +89,19 @@ dotnet publish src/SSHminator.App/SSHminator.App.csproj `
   -o publish/SSHminator-win-x64-portable
 ```
 
-## Estructura del proyecto
+---
 
-- `src/SSHminator.Core`: Modelos, validación, gestión de árbol de carpetas, almacenamiento JSON atómico, abstracción de cifrado y motor `SshSession` (`SSH.NET`).
-- `src/SSHminator.App`: Aplicación nativa de Windows (`.NET 8` WPF + WinForms Host para bandeja y RDP embebido + WebView2 con `xterm.js` offline embebido + controlador Guake + atajo global Win32).
-- `tests/SSHminator.Core.Tests`: Pruebas unitarias xUnit.
-- `.github/workflows/build-windows.yml`: Pipeline de integración continua y publicación portable.
+## 🔒 Seguridad y Windows SmartScreen
 
-## Firma digital y Windows SmartScreen
+Consultá [SECURITY.md](SECURITY.md) para ver el modelo de seguridad completo y cómo reportar vulnerabilidades de forma responsable.
 
-Si al ejecutar `SSHminator.exe` recién descargado aparece **"Windows protegió su PC" (SmartScreen)**, es porque el binario aún no está firmado con un certificado de firma de código (*Code Signing*) confiable para tu equipo:
+Si al ejecutar `SSHminator.exe` recién descargado aparece **"Windows protegió su PC" (SmartScreen)**:
+- **Uso local inmediato**: hacé clic en **Más información → Ejecutar de todas formas**, o desbloquealo antes de abrirlo desde PowerShell con `Unblock-File .\SSHminator.exe`.
+- **Firma automática en CI**: el workflow [`.github/workflows/build-windows.yml`](.github/workflows/build-windows.yml) soporta firma Authenticode con `signtool.exe` (SHA-256 + timestamp) configurando los Secrets `WINDOWS_CERT_PFX_BASE64` y `WINDOWS_CERT_PASSWORD`.
 
-- **Uso inmediato en tu PC**: hacé clic en **Más información → Ejecutar de todas formas**, o desbloqueá el archivo antes de ejecutarlo con clic derecho → **Propiedades → Desbloquear**, o desde PowerShell:
-  ```powershell
-  Unblock-File .\SSHminator.exe
-  ```
-- **Firma automática en GitHub Actions**: el workflow [`.github/workflows/build-windows.yml`](.github/workflows/build-windows.yml) firma automáticamente `SSHminator.exe` con `signtool.exe` (SHA-256 + timestamp) si configurás estos dos *Secrets* en **Settings → Secrets and variables → Actions**:
-  - `WINDOWS_CERT_PFX_BASE64`: certificado `.pfx` (de una CA pública, **SignPath.io**, **Certum Open Source**, o la **CA interna de Active Directory** de tu empresa) codificado en Base64 (`[Convert]::ToBase64String([IO.File]::ReadAllBytes("cert.pfx"))`).
-  - `WINDOWS_CERT_PASSWORD`: contraseña del `.pfx`.
+---
 
-## Nota de seguridad
+## 🤝 Contribuir y licencia
 
-- **SSH-1**: está obsoleto e inseguro. `SSH.NET` y `OpenSSH` modernos negocian únicamente **SSH-2**; podés seleccionar SSH-1 en el perfil para conservarlo como referencia heredada con un aviso explícito.
-- **DPAPI**: por defecto las contraseñas se cifran con Windows DPAPI (`CurrentUser`). Si movés la carpeta portable a otra PC o usuario de Windows, la aplicación te avisará de forma segura para que vuelvas a ingresarlas.
+Las contribuciones son bienvenidas — revisá [CONTRIBUTING.md](CONTRIBUTING.md).  
+Distribuido bajo licencia **MIT** ([LICENSE](LICENSE)).
