@@ -69,6 +69,13 @@ public sealed class WorkspaceData
     public List<ConnectionEntry> Connections { get; set; } = new();
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum FolderSortDirection
+{
+    NameAsc,
+    NameDesc
+}
+
 public sealed class AppSettings
 {
     // Guake drop-down behavior
@@ -82,6 +89,7 @@ public sealed class AppSettings
     public int AnimationDurationMs { get; set; } = 180;
     public double SidebarWidth { get; set; } = 280;
     public bool SidebarCollapsed { get; set; } = false;
+    public FolderSortDirection FolderSortDirection { get; set; } = FolderSortDirection.NameAsc;
 
     // Terminal / RDP defaults
     public int TerminalFontSize { get; set; } = 14;

@@ -141,6 +141,15 @@ public static class ConnectionValidator
         return imported;
     }
 
+    public static IReadOnlyList<ConnectionFolder> OrderFolders(
+        IEnumerable<ConnectionFolder> folders,
+        FolderSortDirection direction)
+    {
+        return direction == FolderSortDirection.NameDesc
+            ? folders.OrderByDescending(f => f.Name, StringComparer.OrdinalIgnoreCase).ToList()
+            : folders.OrderBy(f => f.Name, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
     public static string? GetSshVersionWarning(SshProtocolVersion version) =>
         version == SshProtocolVersion.Ssh1
             ? "SSH-1 es un protocolo obsoleto e inseguro. SSH.NET y OpenSSH modernos solo negocian SSH-2; este perfil quedará guardado como referencia heredada y se intentará SSH-2 si el servidor lo admite."

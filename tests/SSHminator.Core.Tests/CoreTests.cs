@@ -125,4 +125,21 @@ public sealed class CoreTests
         Assert.Null(ConnectionValidator.GetSshVersionWarning(SshProtocolVersion.Ssh2));
         Assert.NotNull(ConnectionValidator.GetSshVersionWarning(SshProtocolVersion.Ssh1));
     }
+
+    [Fact]
+    public void OrderFolders_SortsAscendingAndDescending()
+    {
+        var folders = new[]
+        {
+            new ConnectionFolder { Name = "Zeta", SortOrder = 0 },
+            new ConnectionFolder { Name = "alfa", SortOrder = 1 },
+            new ConnectionFolder { Name = "Beta", SortOrder = 2 }
+        };
+
+        var asc = ConnectionValidator.OrderFolders(folders, FolderSortDirection.NameAsc);
+        Assert.Equal(new[] { "alfa", "Beta", "Zeta" }, asc.Select(f => f.Name));
+
+        var desc = ConnectionValidator.OrderFolders(folders, FolderSortDirection.NameDesc);
+        Assert.Equal(new[] { "Zeta", "Beta", "alfa" }, desc.Select(f => f.Name));
+    }
 }

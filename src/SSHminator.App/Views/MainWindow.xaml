@@ -248,15 +248,21 @@
                                     Click="ClearSearch_Click" />
                         </Grid>
 
-                        <!-- Quick Add Bar -->
+                        <!-- Quick Add & Sort Bar -->
                         <Grid Grid.Row="1" Margin="0,0,0,10">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="6" />
                                 <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="6" />
+                                <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <Button Content="+ Servidor" Style="{StaticResource PrimaryButton}" Padding="8,6" FontSize="12" Click="NewConnection_Click" />
                             <Button Grid.Column="2" Content="+ Carpeta" Style="{StaticResource SurfaceButton}" Padding="8,6" FontSize="12" Click="NewFolder_Click" />
+                            <Button x:Name="SortFoldersBtn" Grid.Column="4" Content="A↓Z" Style="{StaticResource SurfaceButton}"
+                                    Padding="9,6" FontSize="11.5" FontWeight="SemiBold"
+                                    ToolTip="Ordenar carpetas A → Z (clic para cambiar a Z → A)"
+                                    Click="ToggleFolderSort_Click" />
                         </Grid>
 
                         <!-- Folders & Connections TreeView -->

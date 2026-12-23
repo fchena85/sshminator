@@ -157,6 +157,16 @@ public partial class MainWindow : Window
         HotkeyPillText.Text = _settings.Hotkey;
         DashboardHotkeyRun.Text = _settings.Hotkey;
         _trayService.UpdateHotkeyLabel(_settings.Hotkey);
+        UpdateSortButtonUi();
+    }
+
+    private void UpdateSortButtonUi()
+    {
+        var isDesc = _settings.FolderSortDirection == FolderSortDirection.NameDesc;
+        SortFoldersBtn.Content = isDesc ? "Z↓A" : "A↓Z";
+        SortFoldersBtn.ToolTip = isDesc
+            ? "Carpetas ordenadas Z → A (clic para ordenar A → Z)"
+            : "Carpetas ordenadas A → Z (clic para ordenar Z → A)";
     }
 
     private void RebuildTree()
@@ -176,9 +186,8 @@ public partial class MainWindow : Window
         }
         else
         {
-            var folderVms = _workspace.Folders
-                .OrderBy(f => f.SortOrder)
-                .ThenBy(f => f.Name, StringComparer.OrdinalIgnoreCase)
+            var folderVms = ConnectionValidator
+                .OrderFolders(_workspace.Folders, _settings.FolderSortDirection)
                 .ToDictionary(f => f.Id, f => new FolderNodeVm(f));
 
             foreach (var fvm in folderVms.Values)
@@ -609,6 +618,16 @@ public partial class MainWindow : Window
         OpenNewConnectionDialog(ConnectionProtocol.Rdp, _selectedFolderId);
     private void NewFolder_Click(object sender, RoutedEventArgs e) =>
         OpenNewFolderDialog(_selectedFolderId);
+
+    private void ToggleFolderSort_Click(object sender, RoutedEventArgs e)
+    {
+        _settings.FolderSortDirection = _settings.FolderSortDirection == FolderSortDirection.NameAsc
+            ? FolderSortDirection.NameDesc
+            : FolderSortDirection.NameAsc;
+        _store.SaveSettings(_settings);
+        UpdateSortButtonUi();
+        RebuildTree();
+    }
 
     private void ConnectionsTree_SelectedItemChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
     {
