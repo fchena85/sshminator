@@ -329,6 +329,7 @@ public partial class MainWindow : Window
         if (sessionEntry.Protocol == ConnectionProtocol.Ssh)
         {
             var sshCtrl = new SshTerminalControl(sessionEntry, password, _settings, warning);
+            sshCtrl.SuppressBlurRequested += _guakeController.SetSuppressBlurHide;
             sshCtrl.StateChanged += (state, msg) =>
             {
                 if (tabRef != null)
@@ -767,6 +768,75 @@ public partial class MainWindow : Window
     private void CloseTab_Click(object sender, RoutedEventArgs e)
     {
         if (sender is FrameworkElement fe && fe.Tag is SessionTabItem tab)
+            CloseTab(tab);
+    }
+
+    private static SessionTabItem? GetTabFromMenuItem(object sender)
+    {
+        if (sender is MenuItem mi &&
+            mi.Parent is ContextMenu cm &&
+            cm.PlacementTarget is FrameworkElement fe &&
+            fe.Tag is SessionTabItem tab)
+        {
+            return tab;
+        }
+        return null;
+    }
+
+    private void TabContextMenu_Opening(object sender, ContextMenuEventArgs e)
+    {
+        if (sender is not FrameworkElement fe || fe.Tag is not SessionTabItem tab || fe.ContextMenu == null)
+            return;
+
+        bool isSsh = tab.Protocol == ConnectionProtocol.Ssh && tab.View is SshTerminalControl;
+        bool sftpOpen = tab.View is SshTerminalControl ssh && ssh.IsSftpOpen;
+
+        foreach (var item in fe.ContextMenu.Items)
+        {
+            if (item is MenuItem mi)
+            {
+                if (mi.Name == "TabCtxConnectSftp")
+                    mi.Visibility = isSsh && !sftpOpen ? Visibility.Visible : Visibility.Collapsed;
+                else if (mi.Name == "TabCtxCloseSftp")
+                    mi.Visibility = isSsh && sftpOpen ? Visibility.Visible : Visibility.Collapsed;
+            }
+            else if (item is Separator sep && sep.Name == "TabCtxSftpSep")
+            {
+                sep.Visibility = isSsh ? Visibility.Visible : Visibility.Collapsed;
+            }
+        }
+    }
+
+    private async void TabCtxConnectSftp_Click(object sender, RoutedEventArgs e)
+    {
+        var tab = GetTabFromMenuItem(sender);
+        if (tab?.View is SshTerminalControl ssh)
+        {
+            ActivateTab(tab);
+            await ssh.OpenSftpAsync();
+        }
+    }
+
+    private void TabCtxCloseSftp_Click(object sender, RoutedEventArgs e)
+    {
+        var tab = GetTabFromMenuItem(sender);
+        if (tab?.View is SshTerminalControl ssh)
+        {
+            ssh.CloseSftp();
+        }
+    }
+
+    private void TabCtxDuplicate_Click(object sender, RoutedEventArgs e)
+    {
+        var tab = GetTabFromMenuItem(sender);
+        if (tab != null)
+            OpenConnection(tab.Connection, forceNewInstance: true);
+    }
+
+    private void TabCtxClose_Click(object sender, RoutedEventArgs e)
+    {
+        var tab = GetTabFromMenuItem(sender);
+        if (tab != null)
             CloseTab(tab);
     }
 

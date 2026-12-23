@@ -335,7 +335,17 @@
                                         <DataTemplate>
                                             <Border x:Name="TabBorder" CornerRadius="7,7,0,0" Margin="0,0,3,0" Padding="10,0,6,0"
                                                     Cursor="Hand" Tag="{Binding}" MouseLeftButtonDown="TabHeader_Click"
+                                                    ContextMenuOpening="TabContextMenu_Opening"
                                                     BorderThickness="1,1,1,0">
+                                                <Border.ContextMenu>
+                                                    <ContextMenu>
+                                                        <MenuItem x:Name="TabCtxConnectSftp" Header="📂 Conectar por SFTP (panel dividido)" FontWeight="SemiBold" Foreground="#C4B5FD" Click="TabCtxConnectSftp_Click" />
+                                                        <MenuItem x:Name="TabCtxCloseSftp" Header="✕ Cerrar panel SFTP" Foreground="#FDA4AF" Click="TabCtxCloseSftp_Click" />
+                                                        <Separator x:Name="TabCtxSftpSep" />
+                                                        <MenuItem Header="⧉ Abrir otra instancia" Click="TabCtxDuplicate_Click" />
+                                                        <MenuItem Header="× Cerrar pestaña" Foreground="#FDA4AF" Click="TabCtxClose_Click" />
+                                                    </ContextMenu>
+                                                </Border.ContextMenu>
                                                 <Border.Style>
                                                     <Style TargetType="Border">
                                                         <Setter Property="Background" Value="#121A2B" />

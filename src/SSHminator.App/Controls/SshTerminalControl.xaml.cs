@@ -18,6 +18,7 @@ public partial class SshTerminalControl : System.Windows.Controls.UserControl, I
     private readonly string _password;
     private readonly AppSettings _settings;
     private readonly SshSession _session = new();
+    private SftpBrowserControl? _sftpControl;
     private bool _syntaxHighlight;
     private bool _webViewReady;
     private bool _terminalReady;
@@ -26,7 +27,9 @@ public partial class SshTerminalControl : System.Windows.Controls.UserControl, I
     private readonly object _queueLock = new();
     private readonly List<string> _pendingOutput = new();
 
+    public bool IsSftpOpen => _sftpControl != null;
     public event Action<SessionState, string?>? StateChanged;
+    public event Action<bool>? SuppressBlurRequested;
 
     public SshTerminalControl(ConnectionEntry entry, string password, AppSettings settings, string? warningBanner = null)
     {
@@ -309,6 +312,67 @@ public partial class SshTerminalControl : System.Windows.Controls.UserControl, I
         });
     }
 
+    public async Task OpenSftpAsync()
+    {
+        if (_disposed) return;
+
+        if (_sftpControl == null)
+        {
+            var sftp = new SftpBrowserControl(_entry, _password);
+            sftp.CloseRequested += CloseSftp;
+            sftp.SuppressBlurRequested += suppress => SuppressBlurRequested?.Invoke(suppress);
+            _sftpControl = sftp;
+            SftpHost.Children.Clear();
+            SftpHost.Children.Add(sftp);
+        }
+
+        SftpSplitterCol.Width = new GridLength(4);
+        SftpCol.MinWidth = 280;
+        SftpCol.Width = new GridLength(1, GridUnitType.Star);
+        SftpSplitter.Visibility = Visibility.Visible;
+        SftpHost.Visibility = Visibility.Visible;
+        SftpToggleBtn.Content = "📂 Cerrar SFTP";
+
+        if (_terminalReady)
+            PostToWeb(new { type = "fit" });
+
+        await _sftpControl.ConnectAndLoadAsync();
+    }
+
+    public void CloseSftp()
+    {
+        if (_sftpControl != null)
+        {
+            _sftpControl.Dispose();
+            _sftpControl = null;
+        }
+
+        SftpHost.Children.Clear();
+        SftpHost.Visibility = Visibility.Collapsed;
+        SftpSplitter.Visibility = Visibility.Collapsed;
+        SftpCol.MinWidth = 0;
+        SftpCol.Width = new GridLength(0);
+        SftpSplitterCol.Width = new GridLength(0);
+        SftpToggleBtn.Content = "📂 SFTP";
+
+        if (_terminalReady)
+            PostToWeb(new { type = "fit" });
+    }
+
+    private async void ToggleSftp_Click(object sender, RoutedEventArgs e)
+    {
+        if (IsSftpOpen)
+            CloseSftp();
+        else
+            await OpenSftpAsync();
+    }
+
+    private void SftpSplitter_DragCompleted(object sender, System.Windows.Controls.Primitives.DragCompletedEventArgs e)
+    {
+        if (_terminalReady)
+            PostToWeb(new { type = "fit" });
+    }
+
     private void Clear_Click(object sender, RoutedEventArgs e)
     {
         if (_terminalReady)
@@ -332,6 +396,7 @@ public partial class SshTerminalControl : System.Windows.Controls.UserControl, I
     {
         if (_disposed) return;
         _disposed = true;
+        CloseSftp();
         _session.DataReceived -= OnSshDataReceived;
         _session.StateChanged -= OnSshStateChanged;
         _session.Dispose();

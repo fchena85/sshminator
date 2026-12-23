@@ -195,4 +195,43 @@ public sealed class CoreTests
         // Single-keystroke echo must remain untouched
         Assert.Equal("a", SSHminator.Core.SSH.AnsiSyntaxHighlighter.HighlightIfPlain("a"));
     }
+
+    [Fact]
+    public void CertificateInspector_ParsesPemAndExtractsFieldsAndSha256()
+    {
+        Assert.True(CertificateInspector.IsCertificateFileName("server.pem"));
+        Assert.True(CertificateInspector.IsCertificateFileName("ca.CRT"));
+        Assert.True(CertificateInspector.IsCertificateFileName("cert.cer"));
+        Assert.False(CertificateInspector.IsCertificateFileName("config.txt"));
+
+        using var rsa = System.Security.Cryptography.RSA.Create(2048);
+        var req = new System.Security.Cryptography.X509Certificates.CertificateRequest(
+            "CN=*.sshminator.local, O=SSHminator Lab",
+            rsa,
+            System.Security.Cryptography.HashAlgorithmName.SHA256,
+            System.Security.Cryptography.RSASignaturePadding.Pkcs1);
+        using var cert = req.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(30));
+
+        var pem = cert.ExportCertificatePem();
+        var info = CertificateInspector.Parse(System.Text.Encoding.UTF8.GetBytes(pem));
+
+        Assert.Equal("*.sshminator.local", info.SubjectCommonName);
+        Assert.Equal("SSHminator Lab", info.SubjectOrganization);
+        Assert.Equal("<No forma parte del certificado>", info.SubjectOrganizationalUnit);
+        Assert.True(info.IsCurrentlyValid);
+        Assert.Equal(64, info.Sha256Thumbprint.Length);
+        Assert.Equal(64, info.PublicKeySha256.Length);
+        Assert.NotEmpty(info.FieldTree);
+        Assert.NotEmpty(info.HierarchyRoots);
+    }
+
+    [Fact]
+    public void SftpHelpers_CombineAndParentPathsWork()
+    {
+        Assert.Equal("/etc/nginx/nginx.conf", SSHminator.Core.SSH.SftpSessionService.CombineUnixPath("/etc/nginx", "nginx.conf"));
+        Assert.Equal("/var", SSHminator.Core.SSH.SftpSessionService.CombineUnixPath("/", "var"));
+        Assert.Equal("/etc", SSHminator.Core.SSH.SftpSessionService.GetParentUnixPath("/etc/nginx"));
+        Assert.Equal("/", SSHminator.Core.SSH.SftpSessionService.GetParentUnixPath("/etc"));
+        Assert.Equal("1.5 KB", SSHminator.Core.SSH.SftpItemInfo.FormatSize(1536));
+    }
 }

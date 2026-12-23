@@ -1,0 +1,193 @@
+<Window x:Class="SSHminator.App.Views.CertificateViewerDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:sec="clr-namespace:SSHminator.Core.Security;assembly=SSHminator.Core"
+        Title="Visor de certificados"
+        Width="560" Height="620"
+        MinWidth="460" MinHeight="520"
+        WindowStartupLocation="CenterOwner"
+        Background="#0E1525"
+        ShowInTaskbar="False">
+    <Window.Resources>
+        <Style x:Key="CertTreeItem" TargetType="TreeViewItem">
+            <Setter Property="IsExpanded" Value="True" />
+            <Setter Property="Foreground" Value="#E2E8F0" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Padding" Value="3,2" />
+        </Style>
+
+        <HierarchicalDataTemplate DataType="{x:Type sec:CertificateHierarchyNode}" ItemsSource="{Binding Children}">
+            <StackPanel Orientation="Horizontal" Margin="0,1">
+                <TextBlock Text="📜" FontSize="12" Margin="0,0,6,0" />
+                <TextBlock Text="{Binding DisplayName}" Foreground="#E8EEF7" />
+            </StackPanel>
+        </HierarchicalDataTemplate>
+
+        <HierarchicalDataTemplate DataType="{x:Type sec:CertificateFieldItem}" ItemsSource="{Binding Children}">
+            <TextBlock Text="{Binding Name}" Foreground="#E8EEF7" Margin="0,1" />
+        </HierarchicalDataTemplate>
+    </Window.Resources>
+
+    <Border BorderBrush="#24324D" BorderThickness="1" Padding="18">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <DockPanel Margin="0,0,0,12">
+                <Border x:Name="ValidityBadge" DockPanel.Dock="Right" CornerRadius="6" Padding="8,3" VerticalAlignment="Center">
+                    <TextBlock x:Name="ValidityBadgeText" FontSize="11" FontWeight="Bold" />
+                </Border>
+                <StackPanel>
+                    <TextBlock x:Name="HeaderTitle" Text="Visor de certificados" FontSize="17" FontWeight="SemiBold" Foreground="#F1F5F9" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="FileNameText" FontSize="11.5" Foreground="#7A8FAE" Margin="0,2,0,0" />
+                </StackPanel>
+            </DockPanel>
+
+            <!-- Tab Switcher: General / Detalles -->
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,12">
+                <Button x:Name="GeneralTabBtn" Content="General" Padding="16,7" FontWeight="SemiBold" Cursor="Hand" BorderThickness="0" Click="GeneralTab_Click" Margin="0,0,6,0" />
+                <Button x:Name="DetailsTabBtn" Content="Detalles" Padding="16,7" FontWeight="SemiBold" Cursor="Hand" BorderThickness="0" Click="DetailsTab_Click" />
+            </StackPanel>
+
+            <!-- General Tab -->
+            <ScrollViewer x:Name="GeneralPanel" Grid.Row="2" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <!-- Emitido para -->
+                    <Border Background="#131C2F" BorderBrush="#22304A" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,10">
+                        <StackPanel>
+                            <TextBlock Text="Emitido para" FontSize="13" FontWeight="Bold" Foreground="#F1F5F9" Margin="0,0,0,10" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="175" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Grid.Row="0" Grid.Column="0" Text="Nombre común" Foreground="#8FA1BD" Margin="0,0,0,6" />
+                                <TextBox Grid.Row="0" Grid.Column="1" x:Name="IssuedToCn" IsReadOnly="True" Background="Transparent" BorderThickness="0" Foreground="#E8EEF7" Margin="0,0,0,6" />
+                                <TextBlock Grid.Row="1" Grid.Column="0" Text="Organización (O)" Foreground="#8FA1BD" Margin="0,0,0,6" />
+                                <TextBox Grid.Row="1" Grid.Column="1" x:Name="IssuedToO" IsReadOnly="True" Background="Transparent" BorderThickness="0" Foreground="#E8EEF7" Margin="0,0,0,6" />
+                                <TextBlock Grid.Row="2" Grid.Column="0" Text="Unidad organizativa (UO)" Foreground="#8FA1BD" />
+                                <TextBox Grid.Row="2" Grid.Column="1" x:Name="IssuedToOu" IsReadOnly="True" Background="Transparent" BorderThickness="0" Foreground="#E8EEF7" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Emitido por -->
+                    <Border Background="#131C2F" BorderBrush="#22304A" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,10">
+                        <StackPanel>
+                            <TextBlock Text="Emitido por" FontSize="13" FontWeight="Bold" Foreground="#F1F5F9" Margin="0,0,0,10" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="175" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Grid.Row="0" Grid.Column="0" Text="Nombre común" Foreground="#8FA1BD" Margin="0,0,0,6" />
+                                <TextBox Grid.Row="0" Grid.Column="1" x:Name="IssuedByCn" IsReadOnly="True" Background="Transparent" BorderThickness="0" Foreground="#E8EEF7" Margin="0,0,0,6" />
+                                <TextBlock Grid.Row="1" Grid.Column="0" Text="Organización (O)" Foreground="#8FA1BD" Margin="0,0,0,6" />
+                                <TextBox Grid.Row="1" Grid.Column="1" x:Name="IssuedByO" IsReadOnly="True" Background="Transparent" BorderThickness="0" Foreground="#E8EEF7" Margin="0,0,0,6" />
+                                <TextBlock Grid.Row="2" Grid.Column="0" Text="Unidad organizativa (UO)" Foreground="#8FA1BD" />
+                                <TextBox Grid.Row="2" Grid.Column="1" x:Name="IssuedByOu" IsReadOnly="True" Background="Transparent" BorderThickness="0" Foreground="#E8EEF7" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Período de validez -->
+                    <Border Background="#131C2F" BorderBrush="#22304A" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,10">
+                        <StackPanel>
+                            <TextBlock Text="Período de validez" FontSize="13" FontWeight="Bold" Foreground="#F1F5F9" Margin="0,0,0,10" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="175" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Grid.Row="0" Grid.Column="0" Text="Emitido el" Foreground="#8FA1BD" Margin="0,0,0,6" />
+                                <TextBox Grid.Row="0" Grid.Column="1" x:Name="NotBeforeText" IsReadOnly="True" Background="Transparent" BorderThickness="0" Foreground="#E8EEF7" Margin="0,0,0,6" />
+                                <TextBlock Grid.Row="1" Grid.Column="0" Text="Fecha de expiración" Foreground="#8FA1BD" />
+                                <TextBox Grid.Row="1" Grid.Column="1" x:Name="NotAfterText" IsReadOnly="True" Background="Transparent" BorderThickness="0" Foreground="#E8EEF7" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Huellas digitales de SHA-256 -->
+                    <Border Background="#131C2F" BorderBrush="#22304A" BorderThickness="1" CornerRadius="8" Padding="14">
+                        <StackPanel>
+                            <TextBlock Text="Huellas digitales de SHA-256" FontSize="13" FontWeight="Bold" Foreground="#F1F5F9" Margin="0,0,0,10" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="175" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Grid.Row="0" Grid.Column="0" Text="Certificado" Foreground="#8FA1BD" Margin="0,0,0,8" />
+                                <TextBox Grid.Row="0" Grid.Column="1" x:Name="CertSha256Text" IsReadOnly="True" TextWrapping="Wrap"
+                                         FontFamily="Cascadia Code, Consolas, monospace" FontSize="11.5"
+                                         Background="Transparent" BorderThickness="0" Foreground="#7DD3FC" Margin="0,0,0,8" />
+                                <TextBlock Grid.Row="1" Grid.Column="0" Text="Clave pública" Foreground="#8FA1BD" />
+                                <TextBox Grid.Row="1" Grid.Column="1" x:Name="PubSha256Text" IsReadOnly="True" TextWrapping="Wrap"
+                                         FontFamily="Cascadia Code, Consolas, monospace" FontSize="11.5"
+                                         Background="Transparent" BorderThickness="0" Foreground="#7DD3FC" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Details Tab -->
+            <Grid x:Name="DetailsPanel" Grid.Row="2" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="110" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="95" />
+                </Grid.RowDefinitions>
+
+                <TextBlock Text="Jerarquía de certificados" Style="{StaticResource FieldLabel}" />
+                <Border Grid.Row="1" Background="#131C2F" BorderBrush="#22304A" BorderThickness="1" CornerRadius="7" Margin="0,0,0,10">
+                    <TreeView x:Name="HierarchyTree" Background="Transparent" BorderThickness="0"
+                              ItemContainerStyle="{StaticResource CertTreeItem}"
+                              SelectedItemChanged="HierarchyTree_SelectedItemChanged" />
+                </Border>
+
+                <TextBlock Grid.Row="2" Text="Campos de certificado" Style="{StaticResource FieldLabel}" />
+                <Border Grid.Row="3" Background="#131C2F" BorderBrush="#22304A" BorderThickness="1" CornerRadius="7" Margin="0,0,0,10">
+                    <TreeView x:Name="FieldsTree" Background="Transparent" BorderThickness="0"
+                              ItemContainerStyle="{StaticResource CertTreeItem}"
+                              SelectedItemChanged="FieldsTree_SelectedItemChanged" />
+                </Border>
+
+                <TextBlock Grid.Row="4" Text="Valor de campo" Style="{StaticResource FieldLabel}" />
+                <TextBox Grid.Row="5" x:Name="FieldValueBox" IsReadOnly="True" Style="{StaticResource DarkTextBox}"
+                         TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"
+                         VerticalContentAlignment="Top" FontFamily="Cascadia Code, Consolas, monospace" FontSize="12" />
+            </Grid>
+
+            <!-- Footer -->
+            <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+                <Button Content="Cerrar" Style="{StaticResource PrimaryButton}" Click="Close_Click" IsDefault="True" IsCancel="True" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>
