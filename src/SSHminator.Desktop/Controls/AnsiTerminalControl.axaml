@@ -1,0 +1,17 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="SSHminator.Desktop.Controls.AnsiTerminalControl"
+             Focusable="True">
+    <Border x:Name="RootBorder" Background="#0F172A" Padding="10,8">
+        <ScrollViewer x:Name="TerminalScroll"
+                      HorizontalScrollBarVisibility="Auto"
+                      VerticalScrollBarVisibility="Auto">
+            <SelectableTextBlock x:Name="OutputBlock"
+                                 FontFamily="JetBrains Mono, Consolas, Menlo, DejaVu Sans Mono, monospace"
+                                 FontSize="13.5"
+                                 Foreground="#E2E8F0"
+                                 TextWrapping="Wrap"
+                                 SelectionBrush="#38BDF8" />
+        </ScrollViewer>
+    </Border>
+</UserControl>

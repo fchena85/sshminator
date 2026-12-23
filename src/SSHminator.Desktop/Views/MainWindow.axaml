@@ -1,0 +1,118 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="SSHminator.Desktop.Views.MainWindow"
+        Title="SSHminator — Linux &amp; macOS"
+        Width="1320" Height="820"
+        MinWidth="900" MinHeight="560"
+        Background="#0B1220"
+        Foreground="#E2E8F0">
+    <Grid RowDefinitions="Auto,*,Auto">
+        <!-- Top Bar -->
+        <Border Grid.Row="0" Background="#111827" Padding="14,10" BorderBrush="#1E293B" BorderThickness="0,0,0,1">
+            <DockPanel LastChildFill="True">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+                    <Button x:Name="BtnHiddenTabs" Content="👻 Ocultas (0)" IsVisible="False" Background="#1E293B" Padding="10,6" />
+                    <Button x:Name="BtnSort" Content="Orden: A→Z" Padding="10,6" />
+                    <Button x:Name="BtnImport" Content="Importar" Padding="10,6" />
+                    <Button x:Name="BtnExport" Content="Exportar" Padding="10,6" />
+                    <Button x:Name="BtnSettings" Content="⚙ Tema" Padding="10,6" />
+                    <Button x:Name="BtnToggleGuake" Content="▲ Ocultar" Padding="10,6" Background="#334155" />
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <TextBlock Text="SSHminator" FontSize="18" FontWeight="Bold" Foreground="#38BDF8" VerticalAlignment="Center" />
+                    <TextBox x:Name="TxtSearch" Width="260" Watermark="🔍 Buscar servidor, IP o carpeta..." />
+                    <Button x:Name="BtnNewFolder" Content="+ Carpeta" Padding="10,6" />
+                    <Button x:Name="BtnNewConnection" Content="+ Conexión" Padding="10,6" Background="#0284C7" Foreground="White" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Main Split: Sidebar Tree + Active Sessions -->
+        <Grid Grid.Row="1" ColumnDefinitions="300,4,*">
+            <!-- Sidebar -->
+            <Border Grid.Column="0" Background="#0F172A" DragDrop.AllowDrop="True" x:Name="SidebarDropRoot">
+                <Grid RowDefinitions="Auto,*">
+                    <TextBlock Grid.Row="0" Text="EXPLORADOR DE CONEXIONES" FontSize="11" FontWeight="Bold" Foreground="#64748B" Margin="12,10,12,6" />
+                    <TreeView x:Name="ConnectionsTree" Grid.Row="1" Background="Transparent" Padding="6,0,6,12" DragDrop.AllowDrop="True">
+                        <TreeView.ContextMenu>
+                            <ContextMenu x:Name="TreeMenu">
+                                <MenuItem x:Name="MenuConnect" Header="Conectar" FontWeight="Bold" />
+                                <Separator />
+                                <MenuItem x:Name="MenuAddFolder" Header="Nueva carpeta aquí" />
+                                <MenuItem x:Name="MenuAddConnection" Header="Nueva conexión aquí" />
+                                <Separator />
+                                <MenuItem x:Name="MenuEdit" Header="Editar" />
+                                <MenuItem x:Name="MenuDelete" Header="Eliminar" Foreground="#F87171" />
+                            </ContextMenu>
+                        </TreeView.ContextMenu>
+                        <TreeView.ItemTemplate>
+                            <TreeDataTemplate ItemsSource="{Binding Children}">
+                                <StackPanel Orientation="Horizontal" Spacing="6" Margin="2,3" Tag="{Binding}">
+                                    <TextBlock Text="{Binding Icon}" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding Label}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Subtitle}" Foreground="#64748B" FontSize="11" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </TreeDataTemplate>
+                        </TreeView.ItemTemplate>
+                    </TreeView>
+                </Grid>
+            </Border>
+
+            <GridSplitter Grid.Column="1" Width="4" Background="#1E293B" ResizeDirection="Columns" />
+
+            <!-- Workspace -->
+            <Grid Grid.Column="2" RowDefinitions="Auto,*">
+                <!-- Tab Strip -->
+                <Border Grid.Row="0" Background="#0F172A" BorderBrush="#1E293B" BorderThickness="0,0,0,1" Padding="6,4">
+                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                        <ItemsControl x:Name="TabsBar">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" Spacing="4" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Padding="10,6" CornerRadius="6" Background="#1E293B" Cursor="Hand" PointerPressed="OnTabPointerPressed" Tag="{Binding}">
+                                        <Border.ContextMenu>
+                                            <ContextMenu Opening="OnTabContextMenuOpening">
+                                                <MenuItem Header="📂 Abrir / Cerrar SFTP" Click="OnTabToggleSftpClick" Tag="{Binding}" />
+                                                <MenuItem Header="👻 Ocultar en segundo plano" Click="OnTabHideBackgroundClick" Tag="{Binding}" />
+                                                <Separator />
+                                                <MenuItem Header="✕ Cerrar pestaña" Click="OnTabCloseClick" Tag="{Binding}" />
+                                            </ContextMenu>
+                                        </Border.ContextMenu>
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <TextBlock Text="{Binding ProtocolBadge}" FontSize="10" FontWeight="Bold" Foreground="#38BDF8" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            <Button Content="✕" FontSize="10" Padding="4,1" Background="Transparent" Click="OnTabCloseButtonClick" Tag="{Binding}" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Border>
+
+                <!-- Session Content or Welcome -->
+                <Grid Grid.Row="1">
+                    <ContentControl x:Name="ActiveSessionHost" IsVisible="False" />
+                    <StackPanel x:Name="WelcomePanel" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10" MaxWidth="520">
+                        <TextBlock Text="SSHminator" FontSize="30" FontWeight="Bold" Foreground="#38BDF8" HorizontalAlignment="Center" />
+                        <TextBlock Text="Gestor multi-sesión SSH, SFTP, RDP y Shell Local para Linux y macOS." FontSize="14" Foreground="#94A3B8" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+                        <TextBlock Text="• Creá carpetas y arrastralas para organizarlas&#x0a;• Doble clic en un equipo para conectar&#x0a;• Clic derecho en una pestaña SSH para abrir SFTP dividido&#x0a;• Usá ▲ Ocultar o el ícono de bandeja para modo Guake" Foreground="#64748B" FontSize="13" LineHeight="22" Margin="0,8,0,0" />
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </Grid>
+
+        <!-- Status Bar -->
+        <Border Grid.Row="2" Background="#111827" Padding="12,5" BorderBrush="#1E293B" BorderThickness="0,1,0,0">
+            <DockPanel LastChildFill="True">
+                <TextBlock x:Name="TxtDataPath" DockPanel.Dock="Right" Foreground="#64748B" FontSize="11" VerticalAlignment="Center" />
+                <TextBlock x:Name="TxtStatus" Text="Listo" Foreground="#94A3B8" FontSize="11.5" VerticalAlignment="Center" />
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

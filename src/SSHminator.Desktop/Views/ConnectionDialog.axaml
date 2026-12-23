@@ -1,0 +1,78 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="SSHminator.Desktop.Views.ConnectionDialog"
+        Title="Conexión"
+        Width="520" Height="640"
+        WindowStartupLocation="CenterOwner"
+        Background="#0F172A"
+        Foreground="#E2E8F0">
+    <ScrollViewer Padding="20">
+        <StackPanel Spacing="10">
+            <TextBlock x:Name="TxtTitle" Text="Nueva conexión" FontSize="17" FontWeight="Bold" Foreground="#38BDF8" />
+
+            <TextBlock Text="Nombre:" FontSize="12" Foreground="#94A3B8" />
+            <TextBox x:Name="TxtName" Watermark="Ej: Web Server 01" />
+
+            <Grid ColumnDefinitions="*,140" ColumnSpacing="10">
+                <StackPanel Grid.Column="0" Spacing="4">
+                    <TextBlock Text="Carpeta:" FontSize="12" Foreground="#94A3B8" />
+                    <ComboBox x:Name="CmbFolder" HorizontalAlignment="Stretch" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="4">
+                    <TextBlock Text="Protocolo:" FontSize="12" Foreground="#94A3B8" />
+                    <ComboBox x:Name="CmbProtocol" HorizontalAlignment="Stretch" />
+                </StackPanel>
+            </Grid>
+
+            <StackPanel x:Name="NetworkSection" Spacing="10">
+                <Grid ColumnDefinitions="*,110" ColumnSpacing="10">
+                    <StackPanel Grid.Column="0" Spacing="4">
+                        <TextBlock Text="IP o Hostname:" FontSize="12" Foreground="#94A3B8" />
+                        <TextBox x:Name="TxtHost" Watermark="192.168.1.10" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="4">
+                        <TextBlock Text="Puerto:" FontSize="12" Foreground="#94A3B8" />
+                        <TextBox x:Name="TxtPort" Watermark="22" />
+                    </StackPanel>
+                </Grid>
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                    <StackPanel Grid.Column="0" Spacing="4">
+                        <TextBlock Text="Usuario (opcional):" FontSize="12" Foreground="#94A3B8" />
+                        <TextBox x:Name="TxtUsername" Watermark="Dejar vacío para preguntar" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="4">
+                        <TextBlock Text="Contraseña (opcional):" FontSize="12" Foreground="#94A3B8" />
+                        <TextBox x:Name="TxtPassword" PasswordChar="•" Watermark="Dejar vacío para preguntar" />
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+
+            <StackPanel x:Name="SshSection" Spacing="6">
+                <TextBlock Text="Versión SSH:" FontSize="12" Foreground="#94A3B8" />
+                <ComboBox x:Name="CmbSshVersion" HorizontalAlignment="Stretch" />
+                <TextBlock x:Name="TxtSshWarning" Foreground="#FBBF24" FontSize="11.5" TextWrapping="Wrap" IsVisible="False" />
+            </StackPanel>
+
+            <StackPanel x:Name="RdpSection" Spacing="6" IsVisible="False">
+                <TextBlock Text="Dominio (opcional):" FontSize="12" Foreground="#94A3B8" />
+                <TextBox x:Name="TxtDomain" Watermark="CORP" />
+            </StackPanel>
+
+            <StackPanel x:Name="CmdSection" Spacing="6" IsVisible="False">
+                <TextBlock Text="Comandos iniciales al abrir consola:" FontSize="12" Foreground="#94A3B8" />
+                <TextBox x:Name="TxtCmdCommands" AcceptsReturn="True" Height="110" Watermark="Ej: cd ~/proyectos&#x0a;git status" />
+            </StackPanel>
+
+            <TextBlock Text="Notas:" FontSize="12" Foreground="#94A3B8" />
+            <TextBox x:Name="TxtNotes" AcceptsReturn="True" Height="64" Watermark="Notas opcionales..." />
+
+            <TextBlock x:Name="TxtError" Foreground="#F87171" FontSize="12" TextWrapping="Wrap" IsVisible="False" />
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,8,0,0">
+                <Button x:Name="BtnCancel" Content="Cancelar" Padding="14,6" />
+                <Button x:Name="BtnSave" Content="Guardar" Padding="14,6" Background="#0284C7" Foreground="White" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</Window>

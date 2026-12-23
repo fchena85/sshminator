@@ -1,0 +1,17 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:SSHminator.Desktop.Controls"
+             x:Class="SSHminator.Desktop.Controls.LocalShellControl">
+    <Grid RowDefinitions="Auto,*">
+        <Border Grid.Row="0" Background="#111827" Padding="10,6" BorderBrush="#1E293B" BorderThickness="0,0,0,1">
+            <DockPanel LastChildFill="True">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+                    <Button x:Name="BtnRunCommands" Content="▶ Ejecutar comandos" Padding="10,4" />
+                    <Button x:Name="BtnClear" Content="Limpiar" Padding="10,4" />
+                </StackPanel>
+                <TextBlock x:Name="TxtShellInfo" Text="Shell Local" Foreground="#94A3B8" FontSize="12" VerticalAlignment="Center" />
+            </DockPanel>
+        </Border>
+        <controls:AnsiTerminalControl x:Name="Terminal" Grid.Row="1" />
+    </Grid>
+</UserControl>

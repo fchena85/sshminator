@@ -1,0 +1,123 @@
+name: Build Cross-Platform (Linux & macOS)
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux-x64:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Run Core Unit Tests
+        run: dotnet test tests/SSHminator.Core.Tests/SSHminator.Core.Tests.csproj -c Release
+
+      - name: Publish Linux x64 Portable
+        run: |
+          dotnet publish src/SSHminator.Desktop/SSHminator.Desktop.csproj \
+            -c Release \
+            -r linux-x64 \
+            --self-contained true \
+            -p:PublishSingleFile=true \
+            -p:IncludeNativeLibrariesForSelfExtract=true \
+            -o publish/linux-x64
+          chmod +x publish/linux-x64/SSHminator
+          tar -czf SSHminator-linux-x64-portable.tar.gz -C publish/linux-x64 .
+
+      - name: Upload Linux Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SSHminator-linux-x64-portable
+          path: SSHminator-linux-x64-portable.tar.gz
+
+  build-macos:
+    runs-on: macos-latest
+    strategy:
+      matrix:
+        include:
+          - rid: osx-arm64
+            artifact: SSHminator-macos-arm64-portable
+          - rid: osx-x64
+            artifact: SSHminator-macos-x64-portable
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Publish macOS (${{ matrix.rid }})
+        run: |
+          dotnet publish src/SSHminator.Desktop/SSHminator.Desktop.csproj \
+            -c Release \
+            -r ${{ matrix.rid }} \
+            --self-contained true \
+            -o publish/${{ matrix.rid }}
+
+          APP_DIR="publish/${{ matrix.rid }}-bundle/SSHminator.app"
+          mkdir -p "$APP_DIR/Contents/MacOS" "$APP_DIR/Contents/Resources"
+          cp -R publish/${{ matrix.rid }}/* "$APP_DIR/Contents/MacOS/"
+          chmod +x "$APP_DIR/Contents/MacOS/SSHminator"
+
+          cat > "$APP_DIR/Contents/Info.plist" << 'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleName</key>
+            <string>SSHminator</string>
+            <key>CFBundleDisplayName</key>
+            <string>SSHminator</string>
+            <key>CFBundleIdentifier</key>
+            <string>com.fchena85.sshminator</string>
+            <key>CFBundleVersion</key>
+            <string>1.1.0</string>
+            <key>CFBundleShortVersionString</key>
+            <string>1.1.0</string>
+            <key>CFBundleExecutable</key>
+            <string>SSHminator</string>
+            <key>CFBundlePackageType</key>
+            <string>APPL</string>
+            <key>NSHighResolutionCapable</key>
+            <true/>
+          </dict>
+          </plist>
+          EOF
+
+          tar -czf "${{ matrix.artifact }}.tar.gz" -C "publish/${{ matrix.rid }}-bundle" SSHminator.app
+
+      - name: Upload macOS Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.artifact }}.tar.gz
+
+  release-assets:
+    needs: [build-linux-x64, build-macos]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all cross-platform artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+
+      - name: Attach Linux & macOS packages to Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/SSHminator-linux-x64-portable/SSHminator-linux-x64-portable.tar.gz
+            dist/SSHminator-macos-arm64-portable/SSHminator-macos-arm64-portable.tar.gz
+            dist/SSHminator-macos-x64-portable/SSHminator-macos-x64-portable.tar.gz

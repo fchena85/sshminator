@@ -1,0 +1,27 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:SSHminator.Desktop.Controls"
+             x:Class="SSHminator.Desktop.Controls.SshSessionControl">
+    <Grid RowDefinitions="Auto,*">
+        <!-- Mini Session Toolbar -->
+        <Border Grid.Row="0" Background="#111827" Padding="10,6" BorderBrush="#1E293B" BorderThickness="0,0,0,1">
+            <DockPanel LastChildFill="True">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+                    <Button x:Name="BtnToggleSftp" Content="📂 SFTP" Padding="10,4" />
+                    <Button x:Name="BtnReconnect" Content="↻ Reconectar" Padding="10,4" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <TextBlock x:Name="TxtEndpoint" Text="ssh://host" Foreground="#94A3B8" FontSize="12" VerticalAlignment="Center" />
+                    <TextBlock x:Name="TxtState" Text="Conectando..." Foreground="#38BDF8" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Split Workspace: SSH Terminal (left) + optional SFTP Browser (right) -->
+        <Grid x:Name="SplitGrid" Grid.Row="1" ColumnDefinitions="*,0,0">
+            <controls:AnsiTerminalControl x:Name="Terminal" Grid.Column="0" />
+            <GridSplitter x:Name="Splitter" Grid.Column="1" Width="4" Background="#1E293B" IsVisible="False" ResizeDirection="Columns" />
+            <ContentControl x:Name="SftpHost" Grid.Column="2" IsVisible="False" />
+        </Grid>
+    </Grid>
+</UserControl>

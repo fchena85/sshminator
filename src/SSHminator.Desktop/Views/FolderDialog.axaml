@@ -1,0 +1,22 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="SSHminator.Desktop.Views.FolderDialog"
+        Title="Carpeta"
+        Width="440" Height="270"
+        WindowStartupLocation="CenterOwner"
+        Background="#0F172A"
+        Foreground="#E2E8F0"
+        CanResize="False">
+    <StackPanel Margin="20" Spacing="10">
+        <TextBlock x:Name="TxtTitle" Text="Nueva carpeta" FontSize="16" FontWeight="Bold" Foreground="#38BDF8" />
+        <TextBlock Text="Nombre de la carpeta:" FontSize="12" Foreground="#94A3B8" />
+        <TextBox x:Name="TxtName" Watermark="Ej: Producción / Linux" />
+        <TextBlock Text="Carpeta padre:" FontSize="12" Foreground="#94A3B8" />
+        <ComboBox x:Name="CmbParent" HorizontalAlignment="Stretch" />
+        <TextBlock x:Name="TxtError" Foreground="#F87171" FontSize="12" IsVisible="False" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,8,0,0">
+            <Button x:Name="BtnCancel" Content="Cancelar" Padding="14,6" />
+            <Button x:Name="BtnSave" Content="Guardar" Padding="14,6" Background="#0284C7" Foreground="White" />
+        </StackPanel>
+    </StackPanel>
+</Window>

@@ -1,0 +1,27 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="SSHminator.Desktop.Views.SettingsDialog"
+        Title="Apariencia y Terminal"
+        Width="440" Height="340"
+        WindowStartupLocation="CenterOwner"
+        Background="#0F172A"
+        Foreground="#E2E8F0"
+        CanResize="False">
+    <StackPanel Margin="20" Spacing="12">
+        <TextBlock Text="Tema y fuente de terminal" FontSize="16" FontWeight="Bold" Foreground="#38BDF8" />
+
+        <TextBlock Text="Tema de colores:" FontSize="12" Foreground="#94A3B8" />
+        <ComboBox x:Name="CmbTheme" HorizontalAlignment="Stretch" />
+
+        <TextBlock Text="Fuente:" FontSize="12" Foreground="#94A3B8" />
+        <ComboBox x:Name="CmbFont" HorizontalAlignment="Stretch" />
+
+        <TextBlock Text="Tamaño de fuente:" FontSize="12" Foreground="#94A3B8" />
+        <NumericUpDown x:Name="NumFontSize" Minimum="10" Maximum="24" Increment="0.5" FormatString="0.0" />
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,12,0,0">
+            <Button x:Name="BtnCancel" Content="Cancelar" Padding="14,6" />
+            <Button x:Name="BtnApply" Content="Aplicar" Padding="14,6" Background="#0284C7" Foreground="White" />
+        </StackPanel>
+    </StackPanel>
+</Window>

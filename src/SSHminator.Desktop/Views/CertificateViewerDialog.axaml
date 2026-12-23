@@ -1,0 +1,66 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="SSHminator.Desktop.Views.CertificateViewerDialog"
+        Title="Visor de Certificado X.509"
+        Width="620" Height="560"
+        WindowStartupLocation="CenterOwner"
+        Background="#0F172A"
+        Foreground="#E2E8F0">
+    <Grid RowDefinitions="*,Auto" Margin="16">
+        <TabControl Grid.Row="0">
+            <TabItem Header="General">
+                <ScrollViewer Padding="12">
+                    <StackPanel Spacing="10">
+                        <Border Background="#111827" Padding="14" CornerRadius="8" BorderBrush="#1E293B" BorderThickness="1">
+                            <StackPanel Spacing="6">
+                                <TextBlock x:Name="TxtCertTitle" Text="Certificado" FontSize="16" FontWeight="Bold" Foreground="#38BDF8" />
+                                <TextBlock x:Name="TxtValidityBadge" Text="Válido" FontWeight="SemiBold" Foreground="#4ADE80" />
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Text="Emitido para:" FontSize="12" Foreground="#94A3B8" />
+                        <TextBlock x:Name="TxtIssuedTo" TextWrapping="Wrap" FontWeight="SemiBold" />
+                        <TextBlock Text="Emitido por:" FontSize="12" Foreground="#94A3B8" />
+                        <TextBlock x:Name="TxtIssuedBy" TextWrapping="Wrap" FontWeight="SemiBold" />
+                        <TextBlock Text="Vigencia:" FontSize="12" Foreground="#94A3B8" />
+                        <TextBlock x:Name="TxtValidityDates" TextWrapping="Wrap" />
+                        <TextBlock Text="Huella SHA-256:" FontSize="12" Foreground="#94A3B8" />
+                        <SelectableTextBlock x:Name="TxtThumbprint" TextWrapping="Wrap" FontFamily="JetBrains Mono, Menlo, monospace" FontSize="12" />
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="Detalles">
+                <Grid RowDefinitions="*,140" Margin="8" RowSpacing="8">
+                    <ListBox x:Name="FieldsList" Grid.Row="0" Background="#0B1220">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid ColumnDefinitions="170,*">
+                                    <TextBlock Grid.Column="0" Text="{Binding Name}" FontWeight="SemiBold" Foreground="#38BDF8" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Value}" TextTrimming="CharacterEllipsis" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <TextBox x:Name="TxtFieldDetail" Grid.Row="1" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" Background="#0B1220" />
+                </Grid>
+            </TabItem>
+            <TabItem Header="Ruta de certificación">
+                <ScrollViewer Padding="12">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="Cadena / Jerarquía:" FontSize="12" Foreground="#94A3B8" />
+                        <TreeView x:Name="ChainTree" Background="#0B1220">
+                            <TreeView.ItemTemplate>
+                                <TreeDataTemplate ItemsSource="{Binding Children}">
+                                    <TextBlock Text="{Binding DisplayName}" Padding="2,4" />
+                                </TreeDataTemplate>
+                            </TreeView.ItemTemplate>
+                        </TreeView>
+                        <TextBlock Text="Estado:" FontSize="12" Foreground="#94A3B8" />
+                        <TextBlock x:Name="TxtChainStatus" TextWrapping="Wrap" />
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+
+        <Button x:Name="BtnClose" Grid.Row="1" Content="Cerrar" HorizontalAlignment="Right" Padding="16,6" Margin="0,12,0,0" />
+    </Grid>
+</Window>

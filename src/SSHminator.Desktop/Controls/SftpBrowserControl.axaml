@@ -1,0 +1,61 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="SSHminator.Desktop.Controls.SftpBrowserControl">
+    <Border Background="#0B1220" BorderBrush="#1E293B" BorderThickness="1,0,0,0">
+        <Grid RowDefinitions="Auto,Auto,*,Auto">
+            <!-- Header Toolbar -->
+            <Border Grid.Row="0" Background="#111827" Padding="10,8" BorderBrush="#1E293B" BorderThickness="0,0,0,1">
+                <DockPanel LastChildFill="True">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4">
+                        <Button x:Name="BtnRefresh" Content="↻" ToolTip.Tip="Actualizar" Padding="8,4" />
+                        <Button x:Name="BtnUp" Content="↑" ToolTip.Tip="Subir nivel" Padding="8,4" />
+                        <Button x:Name="BtnNewFolder" Content="+ Carpeta" Padding="8,4" />
+                        <Button x:Name="BtnUpload" Content="↑ Subir" Padding="8,4" Background="#0284C7" Foreground="White" />
+                        <Button x:Name="BtnCloseSftp" Content="✕ SFTP" Padding="8,4" Background="#7F1D1D" Foreground="White" />
+                    </StackPanel>
+                    <TextBlock Text="SFTP" FontWeight="Bold" Foreground="#38BDF8" VerticalAlignment="Center" Margin="0,0,8,0" />
+                </DockPanel>
+            </Border>
+
+            <!-- Path Bar -->
+            <Border Grid.Row="1" Background="#0F172A" Padding="8,6" BorderBrush="#1E293B" BorderThickness="0,0,0,1">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBox x:Name="TxtPath" Grid.Column="0" FontSize="12" Watermark="/ruta/remota" />
+                    <Button x:Name="BtnGoPath" Grid.Column="1" Content="Ir" Margin="6,0,0,0" Padding="10,4" />
+                </Grid>
+            </Border>
+
+            <!-- File List -->
+            <ListBox x:Name="FileList" Grid.Row="2" Background="Transparent" Foreground="#E2E8F0">
+                <ListBox.ContextMenu>
+                    <ContextMenu x:Name="ItemContextMenu">
+                        <MenuItem x:Name="MenuDownload" Header="Descargar..." />
+                        <MenuItem x:Name="MenuEdit" Header="Editar archivo de texto..." />
+                        <MenuItem x:Name="MenuViewCert" Header="Ver certificado (.pem/.crt/.cer)..." />
+                        <Separator />
+                        <MenuItem x:Name="MenuRename" Header="Renombrar..." />
+                        <MenuItem x:Name="MenuDelete" Header="Eliminar" Foreground="#F87171" />
+                    </ContextMenu>
+                </ListBox.ContextMenu>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Grid ColumnDefinitions="24,*,80,115" Margin="2,2">
+                            <TextBlock Grid.Column="0" Text="{Binding Icon}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Grid.Column="2" Text="{Binding SizeDisplay}" Foreground="#94A3B8" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBlock Grid.Column="3" Text="{Binding ModifiedDisplay}" Foreground="#64748B" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <!-- Transfer Progress & Status -->
+            <Border Grid.Row="3" Background="#111827" Padding="10,6" BorderBrush="#1E293B" BorderThickness="0,1,0,0">
+                <StackPanel Spacing="4">
+                    <ProgressBar x:Name="TransferProgress" Minimum="0" Maximum="100" Value="0" IsVisible="False" Height="6" Foreground="#38BDF8" />
+                    <TextBlock x:Name="TxtStatus" Text="SFTP listo" Foreground="#94A3B8" FontSize="11.5" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Border>
+</UserControl>
