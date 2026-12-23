@@ -1,0 +1,751 @@
+using System.Collections.ObjectModel;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using SSHminator.App.Controls;
+using SSHminator.App.Interop;
+using SSHminator.App.Services;
+using SSHminator.Core.Models;
+using SSHminator.Core.Services;
+using SSHminator.Core.SSH;
+
+namespace SSHminator.App.Views;
+
+public sealed class FolderNodeVm
+{
+    public ConnectionFolder Folder { get; }
+    public string Id => Folder.Id;
+    public string Name => Folder.Name;
+    public string AccentColor => Folder.AccentColor;
+    public bool IsExpanded
+    {
+        get => Folder.IsExpanded;
+        set => Folder.IsExpanded = value;
+    }
+    public ObservableCollection<object> Children { get; } = new();
+    public int TotalCount { get; set; }
+
+    public FolderNodeVm(ConnectionFolder folder) => Folder = folder;
+}
+
+public sealed class ConnectionNodeVm
+{
+    public ConnectionEntry Entry { get; }
+    public string Id => Entry.Id;
+    public string Name => Entry.Name;
+    public ConnectionProtocol Protocol => Entry.Protocol;
+    public string Endpoint => $"{Entry.Username}@{Entry.Host}:{Entry.Port}";
+
+    public ConnectionNodeVm(ConnectionEntry entry) => Entry = entry;
+}
+
+public partial class MainWindow : Window
+{
+    private readonly WorkspaceStore _store;
+    private readonly DpapiSecretProtector _protector;
+    private readonly GlobalHotkeyService _hotkeyService;
+    private readonly GuakeWindowController _guakeController;
+    private readonly SystemTrayService _trayService;
+
+    private WorkspaceData _workspace;
+    private AppSettings _settings;
+    private readonly ObservableCollection<SessionTabItem> _tabs = new();
+    private SessionTabItem? _activeTab;
+    private string? _selectedFolderId;
+    private bool _exiting;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+
+        _store = new WorkspaceStore(PortablePaths.DataDirectory);
+        _settings = _store.LoadSettings();
+        _workspace = _store.LoadWorkspace();
+        _protector = new DpapiSecretProtector { UseDpapi = _settings.ProtectPasswordsWithDpapi };
+
+        SessionTabsBar.ItemsSource = _tabs;
+
+        _guakeController = new GuakeWindowController(this, () => _settings);
+        _hotkeyService = new GlobalHotkeyService();
+        _hotkeyService.HotkeyPressed += () => Dispatcher.BeginInvoke(_guakeController.Toggle);
+
+        _trayService = new SystemTrayService();
+        _trayService.ToggleRequested += () => Dispatcher.BeginInvoke(_guakeController.Toggle);
+        _trayService.NewConnectionRequested += () => Dispatcher.BeginInvoke(() =>
+        {
+            _guakeController.SlideDownAndShow();
+            OpenNewConnectionDialog(ConnectionProtocol.Ssh, _selectedFolderId);
+        });
+        _trayService.SettingsRequested += () => Dispatcher.BeginInvoke(() =>
+        {
+            _guakeController.SlideDownAndShow();
+            OpenSettingsDialog();
+        });
+        _trayService.ExitRequested += () => Dispatcher.BeginInvoke(ExitApplication);
+
+        Deactivated += (_, _) => _guakeController.HandleDeactivated();
+        Closing += OnWindowClosing;
+
+        // Ensure native HWND exists so RegisterHotKey works even before first Show()
+        var helper = new WindowInteropHelper(this);
+        helper.EnsureHandle();
+        NativeMethods.ApplyDarkWindowChrome(helper.Handle);
+
+        _hotkeyService.Attach(this);
+        RegisterConfiguredHotkey(showErrorBalloon: true);
+
+        ApplySettingsToUI();
+        RebuildTree();
+        UpdateHomeDashboard();
+        UpdateTabSelectionVisuals();
+
+        if (!_settings.StartMinimizedToTray)
+        {
+            _guakeController.SlideDownAndShow();
+        }
+        else
+        {
+            _trayService.ShowBalloon(
+                "SSHminator iniciado",
+                $"Presioná {_settings.Hotkey} para desplegar la consola.");
+        }
+    }
+
+    public void ShowFromExternalSignal() => _guakeController.SlideDownAndShow();
+
+    private void RegisterConfiguredHotkey(bool showErrorBalloon)
+    {
+        if (_hotkeyService.TryRegister(_settings.Hotkey, out var err))
+        {
+            HotkeyPillText.Text = _hotkeyService.CurrentHotkey;
+            DashboardHotkeyRun.Text = _hotkeyService.CurrentHotkey;
+            _trayService.UpdateHotkeyLabel(_hotkeyService.CurrentHotkey);
+        }
+        else if (showErrorBalloon && !string.IsNullOrEmpty(err))
+        {
+            HotkeyPillText.Text = _settings.Hotkey;
+            _trayService.ShowBalloon("Atajo global en conflicto", err, System.Windows.Forms.ToolTipIcon.Warning);
+        }
+    }
+
+    private void ApplySettingsToUI()
+    {
+        PinBtn.Content = _settings.PinWindow ? "📌 Fijado" : "📌 Fijar";
+        PinBtn.Foreground = _settings.PinWindow
+            ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(56, 189, 248))
+            : new SolidColorBrush(System.Windows.Media.Color.FromRgb(143, 161, 189));
+
+        if (_settings.SidebarCollapsed)
+        {
+            SidebarColumn.Width = new GridLength(0);
+            SidebarColumn.MinWidth = 0;
+            SplitterColumn.Width = new GridLength(0);
+            SidebarPanel.Visibility = Visibility.Collapsed;
+            SidebarSplitter.Visibility = Visibility.Collapsed;
+        }
+        else
+        {
+            SidebarColumn.MinWidth = 210;
+            SidebarColumn.Width = new GridLength(_settings.SidebarWidth);
+            SplitterColumn.Width = new GridLength(4);
+            SidebarPanel.Visibility = Visibility.Visible;
+            SidebarSplitter.Visibility = Visibility.Visible;
+        }
+
+        HotkeyPillText.Text = _settings.Hotkey;
+        DashboardHotkeyRun.Text = _settings.Hotkey;
+        _trayService.UpdateHotkeyLabel(_settings.Hotkey);
+    }
+
+    private void RebuildTree()
+    {
+        var query = SearchBox.Text?.Trim();
+        var isFiltering = !string.IsNullOrEmpty(query);
+        ClearSearchBtn.Visibility = isFiltering ? Visibility.Visible : Visibility.Collapsed;
+        SearchPlaceholder.Visibility = isFiltering ? Visibility.Collapsed : Visibility.Visible;
+
+        var rootItems = new ObservableCollection<object>();
+
+        if (isFiltering)
+        {
+            var matches = ConnectionValidator.SearchConnections(_workspace, query);
+            foreach (var conn in matches)
+                rootItems.Add(new ConnectionNodeVm(conn));
+        }
+        else
+        {
+            var folderVms = _workspace.Folders
+                .OrderBy(f => f.SortOrder)
+                .ThenBy(f => f.Name, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(f => f.Id, f => new FolderNodeVm(f));
+
+            foreach (var fvm in folderVms.Values)
+            {
+                if (fvm.Folder.ParentFolderId != null && folderVms.TryGetValue(fvm.Folder.ParentFolderId, out var parent))
+                    parent.Children.Add(fvm);
+                else
+                    rootItems.Add(fvm);
+            }
+
+            foreach (var conn in _workspace.Connections
+                         .OrderBy(c => c.SortOrder)
+                         .ThenBy(c => c.Name, StringComparer.OrdinalIgnoreCase))
+            {
+                var cvm = new ConnectionNodeVm(conn);
+                if (conn.FolderId != null && folderVms.TryGetValue(conn.FolderId, out var parent))
+                    parent.Children.Add(cvm);
+                else
+                    rootItems.Add(cvm);
+            }
+
+            foreach (var fvm in folderVms.Values)
+                fvm.TotalCount = CountConnectionsRecursive(fvm);
+        }
+
+        ConnectionsTree.ItemsSource = rootItems;
+        EmptyTreeHint.Visibility = rootItems.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        SidebarStatsText.Text = $"{_workspace.Folders.Count} carpetas · {_workspace.Connections.Count} servidores";
+        UpdateHomeDashboard();
+    }
+
+    private static int CountConnectionsRecursive(FolderNodeVm folder)
+    {
+        int count = 0;
+        foreach (var child in folder.Children)
+        {
+            if (child is ConnectionNodeVm) count++;
+            else if (child is FolderNodeVm sub) count += CountConnectionsRecursive(sub);
+        }
+        return count;
+    }
+
+    private void UpdateHomeDashboard()
+    {
+        StatFolders.Text = _workspace.Folders.Count.ToString();
+        StatSsh.Text = _workspace.Connections.Count(c => c.Protocol == ConnectionProtocol.Ssh).ToString();
+        StatRdp.Text = _workspace.Connections.Count(c => c.Protocol == ConnectionProtocol.Rdp).ToString();
+        StatActive.Text = _tabs.Count.ToString();
+
+        var recents = _workspace.Connections
+            .OrderByDescending(c => c.LastConnectedAt ?? DateTimeOffset.MinValue)
+            .ThenByDescending(c => c.ConnectCount)
+            .ThenBy(c => c.Name)
+            .Take(6)
+            .Select(c => new ConnectionNodeVm(c))
+            .ToList();
+
+        RecentConnectionsList.ItemsSource = recents;
+        NoRecentsText.Visibility = recents.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        TopStatusText.Text = _tabs.Count > 0 ? $"{_tabs.Count} sesión(es) abierta(s)" : string.Empty;
+    }
+
+    private void OpenConnection(ConnectionEntry entry, bool forceNewInstance = true)
+    {
+        if (!forceNewInstance)
+        {
+            var existing = _tabs.FirstOrDefault(t => t.Connection.Id == entry.Id);
+            if (existing != null)
+            {
+                ActivateTab(existing);
+                return;
+            }
+        }
+
+        string? warning = null;
+        if (!_protector.TryUnprotect(entry.ProtectedPassword, out var password, out var decryptWarning))
+        {
+            warning = decryptWarning;
+        }
+
+        System.Windows.Controls.UserControl view;
+        SessionTabItem? tabRef = null;
+
+        if (entry.Protocol == ConnectionProtocol.Ssh)
+        {
+            var sshCtrl = new SshTerminalControl(entry, password, _settings, warning);
+            sshCtrl.StateChanged += (state, msg) =>
+            {
+                if (tabRef != null)
+                {
+                    tabRef.State = state;
+                    tabRef.StatusText = msg ?? state.ToString();
+                }
+            };
+            view = sshCtrl;
+            tabRef = new SessionTabItem(entry, view, sshCtrl.Dispose);
+        }
+        else
+        {
+            var rdpCtrl = new RdpSessionControl(entry, password, warning);
+            rdpCtrl.StateChanged += (state, msg) =>
+            {
+                if (tabRef != null)
+                {
+                    tabRef.State = state;
+                    tabRef.StatusText = msg ?? state.ToString();
+                }
+            };
+            view = rdpCtrl;
+            tabRef = new SessionTabItem(entry, view, rdpCtrl.Dispose);
+        }
+
+        // Track stats
+        entry.ConnectCount++;
+        entry.LastConnectedAt = DateTimeOffset.UtcNow;
+        _store.SaveWorkspace(_workspace);
+
+        _tabs.Add(tabRef);
+        SessionHostGrid.Children.Add(view);
+        ActivateTab(tabRef);
+        UpdateHomeDashboard();
+    }
+
+    private void ActivateTab(SessionTabItem? tab)
+    {
+        _activeTab = tab;
+
+        foreach (var t in _tabs)
+        {
+            var isTarget = t == tab;
+            t.IsActive = isTarget;
+            t.View.Visibility = isTarget ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        if (tab == null)
+        {
+            HomeDashboard.Visibility = Visibility.Visible;
+            SessionHostGrid.Visibility = Visibility.Collapsed;
+        }
+        else
+        {
+            HomeDashboard.Visibility = Visibility.Collapsed;
+            SessionHostGrid.Visibility = Visibility.Visible;
+            if (tab.View is SshTerminalControl ssh)
+                Dispatcher.BeginInvoke(ssh.FocusTerminal);
+        }
+
+        UpdateTabSelectionVisuals();
+    }
+
+    private void UpdateTabSelectionVisuals()
+    {
+        var isHome = _activeTab == null;
+        HomeTabBtn.Background = isHome
+            ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(10, 15, 26))
+            : new SolidColorBrush(System.Windows.Media.Color.FromRgb(18, 26, 43));
+        HomeTabBtn.Foreground = isHome
+            ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(241, 245, 249))
+            : new SolidColorBrush(System.Windows.Media.Color.FromRgb(143, 161, 189));
+    }
+
+    private void CloseTab(SessionTabItem tab)
+    {
+        if (_settings.ConfirmBeforeClosingActiveTabs && tab.State == SessionState.Connected)
+        {
+            _guakeController.SetSuppressBlurHide(true);
+            var answer = System.Windows.MessageBox.Show(
+                this,
+                $"¿Cerrar la sesión activa con \"{tab.Title}\"?",
+                "Cerrar sesión",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question);
+            _guakeController.SetSuppressBlurHide(false);
+            if (answer != MessageBoxResult.Yes)
+                return;
+        }
+
+        var idx = _tabs.IndexOf(tab);
+        _tabs.Remove(tab);
+        SessionHostGrid.Children.Remove(tab.View);
+        tab.Dispose();
+
+        if (_activeTab == tab)
+        {
+            if (_tabs.Count > 0)
+                ActivateTab(_tabs[Math.Clamp(idx - 1, 0, _tabs.Count - 1)]);
+            else
+                ActivateTab(null);
+        }
+
+        UpdateHomeDashboard();
+    }
+
+    private void OpenNewFolderDialog(string? parentId)
+    {
+        _guakeController.SetSuppressBlurHide(true);
+        try
+        {
+            var dlg = new FolderDialog(_workspace, editing: null, defaultParentId: parentId) { Owner = this };
+            if (dlg.ShowDialog() == true)
+            {
+                _workspace.Folders.Add(dlg.ResultFolder);
+                _store.SaveWorkspace(_workspace);
+                RebuildTree();
+            }
+        }
+        finally
+        {
+            _guakeController.SetSuppressBlurHide(false);
+        }
+    }
+
+    private void OpenEditFolderDialog(ConnectionFolder folder)
+    {
+        _guakeController.SetSuppressBlurHide(true);
+        try
+        {
+            var dlg = new FolderDialog(_workspace, editing: folder) { Owner = this };
+            if (dlg.ShowDialog() == true)
+            {
+                _store.SaveWorkspace(_workspace);
+                RebuildTree();
+            }
+        }
+        finally
+        {
+            _guakeController.SetSuppressBlurHide(false);
+        }
+    }
+
+    private void OpenNewConnectionDialog(ConnectionProtocol protocol, string? folderId)
+    {
+        _guakeController.SetSuppressBlurHide(true);
+        try
+        {
+            var dlg = new ConnectionDialog(_workspace, _protector, editing: null, defaultFolderId: folderId, initialProtocol: protocol)
+            {
+                Owner = this
+            };
+            if (dlg.ShowDialog() == true)
+            {
+                dlg.ResultEntry.SortOrder = _workspace.Connections.Count;
+                _workspace.Connections.Add(dlg.ResultEntry);
+                _store.SaveWorkspace(_workspace);
+                RebuildTree();
+
+                if (dlg.ConnectAfterSave)
+                    OpenConnection(dlg.ResultEntry);
+            }
+        }
+        finally
+        {
+            _guakeController.SetSuppressBlurHide(false);
+        }
+    }
+
+    private void OpenEditConnectionDialog(ConnectionEntry entry)
+    {
+        _guakeController.SetSuppressBlurHide(true);
+        try
+        {
+            var dlg = new ConnectionDialog(_workspace, _protector, editing: entry) { Owner = this };
+            if (dlg.ShowDialog() == true)
+            {
+                _store.SaveWorkspace(_workspace);
+                RebuildTree();
+
+                if (dlg.ConnectAfterSave)
+                    OpenConnection(entry);
+            }
+        }
+        finally
+        {
+            _guakeController.SetSuppressBlurHide(false);
+        }
+    }
+
+    private void OpenSettingsDialog()
+    {
+        _guakeController.SetSuppressBlurHide(true);
+        try
+        {
+            var dlg = new SettingsDialog(
+                _settings,
+                exportAction: path => _store.ExportWorkspace(_workspace, path),
+                importAction: path =>
+                {
+                    var incoming = _store.ImportWorkspace(path);
+                    var count = ConnectionValidator.MergeWorkspace(_workspace, incoming);
+                    _store.SaveWorkspace(_workspace);
+                    RebuildTree();
+                    System.Windows.MessageBox.Show(this, $"Se importaron {count} conexión(es) nueva(s).", "SSHminator",
+                        MessageBoxButton.OK, MessageBoxImage.Information);
+                })
+            { Owner = this };
+
+            if (dlg.ShowDialog() == true && dlg.Saved)
+            {
+                _protector.UseDpapi = _settings.ProtectPasswordsWithDpapi;
+                _store.SaveSettings(_settings);
+                RegisterConfiguredHotkey(showErrorBalloon: true);
+                ApplySettingsToUI();
+                _guakeController.ApplyLiveGeometry();
+
+                foreach (var tab in _tabs)
+                {
+                    if (tab.View is SshTerminalControl ssh)
+                        ssh.ApplySettings(_settings);
+                }
+            }
+        }
+        finally
+        {
+            _guakeController.SetSuppressBlurHide(false);
+        }
+    }
+
+    private void DeleteFolder(ConnectionFolder folder)
+    {
+        _guakeController.SetSuppressBlurHide(true);
+        try
+        {
+            var res = System.Windows.MessageBox.Show(
+                this,
+                $"¿Eliminar la carpeta \"{folder.Name}\" y todo su contenido (subcarpetas y servidores)?",
+                "Eliminar carpeta",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning);
+            if (res == MessageBoxResult.Yes)
+            {
+                ConnectionValidator.DeleteFolderRecursive(_workspace, folder.Id);
+                _store.SaveWorkspace(_workspace);
+                if (_selectedFolderId == folder.Id) _selectedFolderId = null;
+                RebuildTree();
+            }
+        }
+        finally
+        {
+            _guakeController.SetSuppressBlurHide(false);
+        }
+    }
+
+    private void DeleteConnection(ConnectionEntry entry)
+    {
+        _guakeController.SetSuppressBlurHide(true);
+        try
+        {
+            var res = System.Windows.MessageBox.Show(
+                this,
+                $"¿Eliminar el servidor \"{entry.Name}\" ({entry.Host}:{entry.Port})?",
+                "Eliminar conexión",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning);
+            if (res == MessageBoxResult.Yes)
+            {
+                _workspace.Connections.Remove(entry);
+                _store.SaveWorkspace(_workspace);
+                RebuildTree();
+            }
+        }
+        finally
+        {
+            _guakeController.SetSuppressBlurHide(false);
+        }
+    }
+
+    private void ExitApplication()
+    {
+        _exiting = true;
+        foreach (var tab in _tabs.ToList())
+            tab.Dispose();
+        _tabs.Clear();
+        _store.SaveWorkspace(_workspace);
+        _store.SaveSettings(_settings);
+        _hotkeyService.Dispose();
+        _trayService.Dispose();
+        Close();
+        System.Windows.Application.Current.Shutdown();
+    }
+
+    private void OnWindowClosing(object? sender, System.ComponentModel.CancelEventArgs e)
+    {
+        if (!_exiting)
+        {
+            e.Cancel = true;
+            _guakeController.SlideUpAndHide();
+        }
+    }
+
+    // ---- UI Event Handlers ----
+
+    private void ToggleSidebar_Click(object sender, RoutedEventArgs e)
+    {
+        _settings.SidebarCollapsed = !_settings.SidebarCollapsed;
+        _store.SaveSettings(_settings);
+        ApplySettingsToUI();
+    }
+
+    private void SidebarSplitter_DragCompleted(object sender, System.Windows.Controls.Primitives.DragCompletedEventArgs e)
+    {
+        if (!_settings.SidebarCollapsed && SidebarColumn.ActualWidth >= 210)
+        {
+            _settings.SidebarWidth = SidebarColumn.ActualWidth;
+            _store.SaveSettings(_settings);
+        }
+    }
+
+    private void TogglePin_Click(object sender, RoutedEventArgs e)
+    {
+        _settings.PinWindow = !_settings.PinWindow;
+        _store.SaveSettings(_settings);
+        ApplySettingsToUI();
+    }
+
+    private void Settings_Click(object sender, RoutedEventArgs e) => OpenSettingsDialog();
+    private void HideWindow_Click(object sender, RoutedEventArgs e) => _guakeController.SlideUpAndHide();
+    private void HideHandle_Click(object sender, MouseButtonEventArgs e) => _guakeController.SlideUpAndHide();
+    private void ExitMenuOrHide_Click(object sender, RoutedEventArgs e) => _guakeController.SlideUpAndHide();
+
+    private void SearchBox_TextChanged(object sender, TextChangedEventArgs e) => RebuildTree();
+    private void ClearSearch_Click(object sender, RoutedEventArgs e) => SearchBox.Text = string.Empty;
+
+    private void NewConnection_Click(object sender, RoutedEventArgs e) =>
+        OpenNewConnectionDialog(ConnectionProtocol.Ssh, _selectedFolderId);
+    private void NewSsh_Click(object sender, RoutedEventArgs e) =>
+        OpenNewConnectionDialog(ConnectionProtocol.Ssh, _selectedFolderId);
+    private void NewRdp_Click(object sender, RoutedEventArgs e) =>
+        OpenNewConnectionDialog(ConnectionProtocol.Rdp, _selectedFolderId);
+    private void NewFolder_Click(object sender, RoutedEventArgs e) =>
+        OpenNewFolderDialog(_selectedFolderId);
+
+    private void ConnectionsTree_SelectedItemChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
+    {
+        _selectedFolderId = e.NewValue switch
+        {
+            FolderNodeVm f => f.Id,
+            ConnectionNodeVm c => c.Entry.FolderId,
+            _ => null
+        };
+    }
+
+    private void ConnectionNode_Click(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ClickCount == 2 && sender is FrameworkElement fe && fe.Tag is ConnectionNodeVm vm)
+        {
+            OpenConnection(vm.Entry, forceNewInstance: true);
+            e.Handled = true;
+        }
+    }
+
+    private void QuickConnectButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement fe && fe.Tag is ConnectionNodeVm vm)
+            OpenConnection(vm.Entry, forceNewInstance: true);
+    }
+
+    private void RecentCard_Click(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is FrameworkElement fe && fe.Tag is ConnectionNodeVm vm)
+            OpenConnection(vm.Entry, forceNewInstance: true);
+    }
+
+    private void TreeNode_RightClick(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is FrameworkElement fe)
+        {
+            if (fe.Tag is FolderNodeVm f) _selectedFolderId = f.Id;
+            else if (fe.Tag is ConnectionNodeVm c) _selectedFolderId = c.Entry.FolderId;
+        }
+    }
+
+    private void ShowHome_Click(object sender, RoutedEventArgs e) => ActivateTab(null);
+
+    private void TabHeader_Click(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is FrameworkElement fe && fe.Tag is SessionTabItem tab)
+            ActivateTab(tab);
+    }
+
+    private void CloseTab_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement fe && fe.Tag is SessionTabItem tab)
+            CloseTab(tab);
+    }
+
+    // ---- Context Menu Actions ----
+
+    private void CtxNewSshInFolder_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { Tag: FolderNodeVm f })
+            OpenNewConnectionDialog(ConnectionProtocol.Ssh, f.Id);
+    }
+
+    private void CtxNewRdpInFolder_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { Tag: FolderNodeVm f })
+            OpenNewConnectionDialog(ConnectionProtocol.Rdp, f.Id);
+    }
+
+    private void CtxNewSubfolder_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { Tag: FolderNodeVm f })
+            OpenNewFolderDialog(f.Id);
+    }
+
+    private void CtxEditFolder_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { Tag: FolderNodeVm f })
+            OpenEditFolderDialog(f.Folder);
+    }
+
+    private void CtxDeleteFolder_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { Tag: FolderNodeVm f })
+            DeleteFolder(f.Folder);
+    }
+
+    private void CtxConnect_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { Tag: ConnectionNodeVm c })
+            OpenConnection(c.Entry, forceNewInstance: false);
+    }
+
+    private void CtxConnectNewInstance_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { Tag: ConnectionNodeVm c })
+            OpenConnection(c.Entry, forceNewInstance: true);
+    }
+
+    private void CtxEditConnection_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { Tag: ConnectionNodeVm c })
+            OpenEditConnectionDialog(c.Entry);
+    }
+
+    private void CtxDuplicateConnection_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { Tag: ConnectionNodeVm c })
+        {
+            var src = c.Entry;
+            var copy = new ConnectionEntry
+            {
+                Name = $"{src.Name} (copia)",
+                FolderId = src.FolderId,
+                Protocol = src.Protocol,
+                Host = src.Host,
+                Port = src.Port,
+                Username = src.Username,
+                Domain = src.Domain,
+                ProtectedPassword = src.ProtectedPassword,
+                SshVersion = src.SshVersion,
+                AccentColor = src.AccentColor,
+                Notes = src.Notes,
+                RdpSmartSizing = src.RdpSmartSizing,
+                RdpRedirectClipboard = src.RdpRedirectClipboard,
+                RdpIgnoreCertWarnings = src.RdpIgnoreCertWarnings,
+                SortOrder = _workspace.Connections.Count
+            };
+            _workspace.Connections.Add(copy);
+            _store.SaveWorkspace(_workspace);
+            RebuildTree();
+        }
+    }
+
+    private void CtxDeleteConnection_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { Tag: ConnectionNodeVm c })
+            DeleteConnection(c.Entry);
+    }
+}

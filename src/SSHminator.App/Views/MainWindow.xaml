@@ -1,0 +1,468 @@
+<Window x:Class="SSHminator.App.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="clr-namespace:SSHminator.App.Views"
+        Title="SSHminator"
+        Width="1280" Height="640"
+        MinWidth="760" MinHeight="380"
+        WindowStyle="None"
+        AllowsTransparency="False"
+        ResizeMode="CanResizeWithGrip"
+        ShowInTaskbar="False"
+        Topmost="True"
+        Background="#0B101B"
+        Icon="/Assets/app.ico">
+
+    <Window.Resources>
+        <!-- TreeView Item Dark Modern Style -->
+        <Style x:Key="SidebarTreeItemStyle" TargetType="TreeViewItem">
+            <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+            <Setter Property="Foreground" Value="#E8EEF7" />
+            <Setter Property="Margin" Value="0,1" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TreeViewItem">
+                        <StackPanel>
+                            <Border x:Name="Bd"
+                                    Background="Transparent"
+                                    CornerRadius="7"
+                                    Padding="4,5,6,5"
+                                    Margin="2,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="18" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <ToggleButton x:Name="Expander"
+                                                  IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}}"
+                                                  ClickMode="Press"
+                                                  VerticalAlignment="Center"
+                                                  HorizontalAlignment="Center"
+                                                  Width="16" Height="16">
+                                        <ToggleButton.Template>
+                                            <ControlTemplate TargetType="ToggleButton">
+                                                <Border Background="Transparent" Width="16" Height="16">
+                                                    <Path x:Name="Arrow"
+                                                          Data="M 5 3 L 10 8 L 5 13"
+                                                          Stroke="#6B7E9B"
+                                                          StrokeThickness="1.5"
+                                                          HorizontalAlignment="Center"
+                                                          VerticalAlignment="Center"
+                                                          RenderTransformOrigin="0.5,0.5" />
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsChecked" Value="True">
+                                                        <Setter TargetName="Arrow" Property="Data" Value="M 3 5 L 8 10 L 13 5" />
+                                                        <Setter TargetName="Arrow" Property="Stroke" Value="#94A3B8" />
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </ToggleButton.Template>
+                                    </ToggleButton>
+                                    <ContentPresenter x:Name="PART_Header" Grid.Column="1" ContentSource="Header" VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
+                            <ItemsPresenter x:Name="ItemsHost" Margin="14,0,0,0" />
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="HasItems" Value="False">
+                                <Setter TargetName="Expander" Property="Visibility" Value="Hidden" />
+                            </Trigger>
+                            <Trigger Property="IsExpanded" Value="False">
+                                <Setter TargetName="ItemsHost" Property="Visibility" Value="Collapsed" />
+                            </Trigger>
+                            <Trigger SourceName="Bd" Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#172238" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#1E2D4A" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Folder Template -->
+        <HierarchicalDataTemplate DataType="{x:Type views:FolderNodeVm}" ItemsSource="{Binding Children}">
+            <Grid Background="Transparent" Margin="0,1"
+                  Tag="{Binding}"
+                  MouseRightButtonDown="TreeNode_RightClick">
+                <Grid.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="Nueva conexión SSH aquí" Click="CtxNewSshInFolder_Click" Tag="{Binding}" />
+                        <MenuItem Header="Nueva conexión RDP aquí" Click="CtxNewRdpInFolder_Click" Tag="{Binding}" />
+                        <MenuItem Header="Nueva subcarpeta" Click="CtxNewSubfolder_Click" Tag="{Binding}" />
+                        <Separator />
+                        <MenuItem Header="Editar carpeta" Click="CtxEditFolder_Click" Tag="{Binding}" />
+                        <MenuItem Header="Eliminar carpeta" Foreground="#FDA4AF" Click="CtxDeleteFolder_Click" Tag="{Binding}" />
+                    </ContextMenu>
+                </Grid.ContextMenu>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Path Data="M 1 3 C 1 2 1.8 1 2.8 1 L 7.5 1 L 9.5 3 L 15 3 C 16 3 17 4 17 5 L 17 12.5 C 17 13.5 16 14.5 15 14.5 L 2.8 14.5 C 1.8 14.5 1 13.5 1 12.5 Z"
+                      Fill="{Binding AccentColor, Converter={StaticResource HexToBrush}}"
+                      Opacity="0.9"
+                      Width="16" Height="14" Stretch="Uniform"
+                      Margin="0,0,8,0" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="{Binding Name}" FontWeight="SemiBold" FontSize="12.8" Foreground="#E2E8F0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                <Border Grid.Column="2" Background="#1D2B44" CornerRadius="8" Padding="6,1" Margin="6,0,2,0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding TotalCount}" FontSize="10.5" Foreground="#8FA1BD" />
+                </Border>
+            </Grid>
+        </HierarchicalDataTemplate>
+
+        <!-- Connection Template -->
+        <DataTemplate DataType="{x:Type views:ConnectionNodeVm}">
+            <Grid Background="Transparent" Margin="0,1"
+                  Tag="{Binding}"
+                  MouseLeftButtonDown="ConnectionNode_Click"
+                  MouseRightButtonDown="TreeNode_RightClick">
+                <Grid.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="Conectar" Click="CtxConnect_Click" Tag="{Binding}" />
+                        <MenuItem Header="Abrir otra instancia" Click="CtxConnectNewInstance_Click" Tag="{Binding}" />
+                        <Separator />
+                        <MenuItem Header="Editar conexión" Click="CtxEditConnection_Click" Tag="{Binding}" />
+                        <MenuItem Header="Duplicar" Click="CtxDuplicateConnection_Click" Tag="{Binding}" />
+                        <Separator />
+                        <MenuItem Header="Eliminar" Foreground="#FDA4AF" Click="CtxDeleteConnection_Click" Tag="{Binding}" />
+                    </ContextMenu>
+                </Grid.ContextMenu>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border Background="{Binding Protocol, Converter={StaticResource ProtocolBadgeBg}}"
+                        CornerRadius="4" Padding="5,2" Margin="0,0,8,0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Protocol, Converter={StaticResource ProtocolBadgeText}}"
+                               Foreground="{Binding Protocol, Converter={StaticResource ProtocolBadgeBrush}}"
+                               FontSize="9.5" FontWeight="Bold" />
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="Medium" Foreground="#E8EEF7" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Endpoint}" FontSize="10.8" Foreground="#6F84A3" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <Button Grid.Column="2" Content="▶" FontSize="9.5" Width="22" Height="22"
+                        Padding="0" Margin="4,0,0,0"
+                        Style="{StaticResource GhostButton}"
+                        Foreground="{Binding Protocol, Converter={StaticResource ProtocolBadgeBrush}}"
+                        ToolTip="Conectar"
+                        Click="QuickConnectButton_Click"
+                        Tag="{Binding}" />
+            </Grid>
+        </DataTemplate>
+    </Window.Resources>
+
+    <!-- Main Outer Border with subtle cyan top hairline -->
+    <Border BorderBrush="#24324D" BorderThickness="1,0,1,2">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="44" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="10" />
+            </Grid.RowDefinitions>
+
+            <!-- Top Guake Titlebar -->
+            <Border Grid.Row="0" Background="#0F1624" BorderBrush="#1F2D46" BorderThickness="0,0,0,1" Padding="12,0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Left Brand & Sidebar Toggle -->
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="ToggleSidebarBtn" Content="☰" Width="30" Height="28" Padding="0"
+                                Style="{StaticResource GhostButton}" ToolTip="Mostrar / ocultar barra lateral"
+                                Click="ToggleSidebar_Click" Margin="0,0,8,0" />
+                        <Border Width="8" Height="8" CornerRadius="4" Background="#38BDF8" Margin="0,0,8,0" VerticalAlignment="Center" />
+                        <TextBlock Text="SSHminator" FontSize="14.5" FontWeight="Bold" Foreground="#F1F5F9" VerticalAlignment="Center" />
+                        <Border Background="#182A45" BorderBrush="#25416B" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="PORTABLE" FontSize="9.5" FontWeight="Bold" Foreground="#7DD3FC" />
+                        </Border>
+                        <Button x:Name="HotkeyPillBtn"
+                                Margin="8,0,0,0"
+                                Padding="7,2"
+                                Style="{StaticResource SurfaceButton}"
+                                FontSize="10.5"
+                                Foreground="#94A3B8"
+                                ToolTip="Cambiar atajo global (Guake)"
+                                Click="Settings_Click">
+                            <TextBlock x:Name="HotkeyPillText" Text="F12" />
+                        </Button>
+                    </StackPanel>
+
+                    <!-- Middle Spacer / Status -->
+                    <TextBlock x:Name="TopStatusText" Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               FontSize="11.5" Foreground="#64748B" />
+
+                    <!-- Right Guake Controls -->
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="PinBtn" Content="📌 Fijar" Style="{StaticResource GhostButton}"
+                                Click="TogglePin_Click" ToolTip="Evitar que se oculte al perder el foco" Margin="0,0,2,0" />
+                        <Button Content="⚙ Config" Style="{StaticResource GhostButton}"
+                                Click="Settings_Click" ToolTip="Configuración" Margin="0,0,2,0" />
+                        <Button Content="▲ Ocultar" Style="{StaticResource GhostButton}" Foreground="#7DD3FC"
+                                Click="HideWindow_Click" ToolTip="Ocultar consola tipo Guake" Margin="0,0,2,0" />
+                        <Button Content="✕" Width="30" Height="28" Padding="0" Style="{StaticResource GhostButton}"
+                                Foreground="#94A3B8" Click="ExitMenuOrHide_Click"
+                                ToolTip="Ocultar en bandeja (clic derecho en el ícono para salir)" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Body: Sidebar + Session Workspace -->
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition x:Name="SidebarColumn" Width="280" MinWidth="210" MaxWidth="460" />
+                    <ColumnDefinition x:Name="SplitterColumn" Width="4" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Left Collapsible Sidebar -->
+                <Border x:Name="SidebarPanel" Grid.Column="0" Background="#101726" BorderBrush="#1F2D46" BorderThickness="0,0,1,0">
+                    <Grid Margin="10,12,10,10">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <!-- Search Box -->
+                        <Grid Margin="0,0,0,10">
+                            <TextBox x:Name="SearchBox" Style="{StaticResource DarkTextBox}" Padding="10,6,28,6" FontSize="12.5"
+                                     TextChanged="SearchBox_TextChanged" />
+                            <TextBlock x:Name="SearchPlaceholder" Text="Buscar servidor, IP o carpeta..."
+                                       Foreground="#5F718D" FontSize="12.2" Margin="12,0,0,0"
+                                       VerticalAlignment="Center" IsHitTestVisible="False" />
+                            <Button x:Name="ClearSearchBtn" Content="×" Width="22" Height="22" Padding="0"
+                                    HorizontalAlignment="Right" Margin="0,0,4,0"
+                                    Style="{StaticResource GhostButton}" Visibility="Collapsed"
+                                    Click="ClearSearch_Click" />
+                        </Grid>
+
+                        <!-- Quick Add Bar -->
+                        <Grid Grid.Row="1" Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="6" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Button Content="+ Servidor" Style="{StaticResource PrimaryButton}" Padding="8,6" FontSize="12" Click="NewConnection_Click" />
+                            <Button Grid.Column="2" Content="+ Carpeta" Style="{StaticResource SurfaceButton}" Padding="8,6" FontSize="12" Click="NewFolder_Click" />
+                        </Grid>
+
+                        <!-- Folders & Connections TreeView -->
+                        <Grid Grid.Row="2">
+                            <TreeView x:Name="ConnectionsTree"
+                                      Background="Transparent"
+                                      BorderThickness="0"
+                                      ItemContainerStyle="{StaticResource SidebarTreeItemStyle}"
+                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                      SelectedItemChanged="ConnectionsTree_SelectedItemChanged" />
+
+                            <StackPanel x:Name="EmptyTreeHint" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed" Margin="16">
+                                <TextBlock Text="Sin servidores todavía" FontSize="13.5" FontWeight="SemiBold" Foreground="#94A3B8" HorizontalAlignment="Center" />
+                                <TextBlock Text="Creá una carpeta o agregá tu primera conexión SSH o RDP." FontSize="11.5" Foreground="#5F718D" TextAlignment="Center" TextWrapping="Wrap" Margin="0,6,0,0" />
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Bottom Summary Footer -->
+                        <Border Grid.Row="3" BorderBrush="#1C2942" BorderThickness="0,1,0,0" Padding="4,8,4,0" Margin="0,6,0,0">
+                            <TextBlock x:Name="SidebarStatsText" Text="0 carpetas · 0 servidores" FontSize="11" Foreground="#5F718D" />
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!-- Resizable Splitter -->
+                <GridSplitter x:Name="SidebarSplitter" Grid.Column="1" Width="4" HorizontalAlignment="Stretch"
+                              Background="Transparent" Cursor="SizeWE" DragCompleted="SidebarSplitter_DragCompleted" />
+
+                <!-- Right Session Area -->
+                <Grid Grid.Column="2" Background="#0A0F1A">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="40" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Tab Strip -->
+                    <Border Grid.Row="0" Background="#0E1523" BorderBrush="#1F2D46" BorderThickness="0,0,0,1">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Home Dashboard Tab -->
+                            <Button x:Name="HomeTabBtn" Click="ShowHome_Click" Cursor="Hand"
+                                    Padding="12,0" Margin="6,5,2,0" BorderThickness="0">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="7,7,0,0" Padding="{TemplateBinding Padding}">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <TextBlock Text="⌂" FontSize="13" Margin="0,0,6,0" Foreground="#7DD3FC" />
+                                                <TextBlock Text="Inicio" FontSize="12.5" FontWeight="SemiBold" Foreground="{TemplateBinding Foreground}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+
+                            <!-- Open Session Tabs -->
+                            <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                                <ItemsControl x:Name="SessionTabsBar" ItemsSource="{Binding}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Orientation="Horizontal" Margin="2,5,2,0" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border x:Name="TabBorder" CornerRadius="7,7,0,0" Margin="0,0,3,0" Padding="10,0,6,0"
+                                                    Cursor="Hand" Tag="{Binding}" MouseLeftButtonDown="TabHeader_Click"
+                                                    BorderThickness="1,1,1,0">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Background" Value="#121A2B" />
+                                                        <Setter Property="BorderBrush" Value="Transparent" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                                <Setter Property="Background" Value="#0A0F1A" />
+                                                                <Setter Property="BorderBrush" Value="#2A3E63" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Height="34">
+                                                    <Ellipse Width="7" Height="7" Fill="{Binding StatusDotColor, Converter={StaticResource HexToBrush}}" Margin="0,0,7,0" />
+                                                    <TextBlock Text="{Binding Protocol, Converter={StaticResource ProtocolBadgeText}}"
+                                                               FontSize="9.5" FontWeight="Bold"
+                                                               Foreground="{Binding Protocol, Converter={StaticResource ProtocolBadgeBrush}}"
+                                                               Margin="0,0,6,0" VerticalAlignment="Center" />
+                                                    <TextBlock Text="{Binding Title}" FontSize="12.2" FontWeight="Medium" Foreground="#E8EEF7"
+                                                               MaxWidth="150" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                    <Button Content="×" Width="20" Height="20" Padding="0" Margin="7,0,0,0"
+                                                            FontSize="13" Style="{StaticResource GhostButton}"
+                                                            Click="CloseTab_Click" Tag="{Binding}" ToolTip="Cerrar sesión" />
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+
+                            <!-- Quick New Tab Button -->
+                            <Button Grid.Column="2" Content="+" Width="30" Height="28" Padding="0" Margin="4,0,8,0"
+                                    Style="{StaticResource GhostButton}" FontSize="16"
+                                    ToolTip="Nueva conexión" Click="NewConnection_Click" />
+                        </Grid>
+                    </Border>
+
+                    <!-- Tab Content Host (keeps all SSH/RDP controls alive simultaneously via Visibility) -->
+                    <Grid Grid.Row="1">
+                        <!-- Welcome / Dashboard Panel -->
+                        <ScrollViewer x:Name="HomeDashboard" VerticalScrollBarVisibility="Auto">
+                            <StackPanel MaxWidth="780" Margin="36,30,36,28">
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                    <TextBlock Text="Bienvenido a " FontSize="26" FontWeight="SemiBold" Foreground="#E2E8F0" />
+                                    <TextBlock Text="SSHminator" FontSize="26" FontWeight="Bold" Foreground="#38BDF8" />
+                                </StackPanel>
+                                <TextBlock FontSize="13.5" Foreground="#8FA1BD" TextWrapping="Wrap" Margin="0,0,0,22">
+                                    <Run Text="Administrá tus servidores SSH y RDP organizados por carpetas y abrí múltiples sesiones en paralelo. Presioná " />
+                                    <Run x:Name="DashboardHotkeyRun" Text="F12" FontWeight="Bold" Foreground="#7DD3FC" />
+                                    <Run Text=" en cualquier momento para desplegar u ocultar esta consola estilo Guake." />
+                                </TextBlock>
+
+                                <!-- Quick Actions -->
+                                <WrapPanel Margin="0,0,0,24">
+                                    <Button Content="+ Nueva conexión SSH" Style="{StaticResource PrimaryButton}" Click="NewSsh_Click" Margin="0,0,10,8" />
+                                    <Button Content="+ Nueva conexión RDP" Style="{StaticResource SurfaceButton}" Click="NewRdp_Click" Margin="0,0,10,8" />
+                                    <Button Content="+ Nueva carpeta" Style="{StaticResource SurfaceButton}" Click="NewFolder_Click" Margin="0,0,10,8" />
+                                </WrapPanel>
+
+                                <!-- Stats Grid -->
+                                <UniformGrid Columns="4" Margin="0,0,0,24">
+                                    <Border Background="#111A2C" BorderBrush="#1F2E49" BorderThickness="1" CornerRadius="10" Padding="16,14" Margin="0,0,10,0">
+                                        <StackPanel>
+                                            <TextBlock Text="CARPETAS" FontSize="10.5" FontWeight="Bold" Foreground="#6F84A3" />
+                                            <TextBlock x:Name="StatFolders" Text="0" FontSize="26" FontWeight="Bold" Foreground="#F1F5F9" Margin="0,4,0,0" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Background="#111A2C" BorderBrush="#1F2E49" BorderThickness="1" CornerRadius="10" Padding="16,14" Margin="0,0,10,0">
+                                        <StackPanel>
+                                            <TextBlock Text="SERVIDORES SSH" FontSize="10.5" FontWeight="Bold" Foreground="#10B981" />
+                                            <TextBlock x:Name="StatSsh" Text="0" FontSize="26" FontWeight="Bold" Foreground="#F1F5F9" Margin="0,4,0,0" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Background="#111A2C" BorderBrush="#1F2E49" BorderThickness="1" CornerRadius="10" Padding="16,14" Margin="0,0,10,0">
+                                        <StackPanel>
+                                            <TextBlock Text="EQUIPOS RDP" FontSize="10.5" FontWeight="Bold" Foreground="#38BDF8" />
+                                            <TextBlock x:Name="StatRdp" Text="0" FontSize="26" FontWeight="Bold" Foreground="#F1F5F9" Margin="0,4,0,0" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Background="#111A2C" BorderBrush="#1F2E49" BorderThickness="1" CornerRadius="10" Padding="16,14">
+                                        <StackPanel>
+                                            <TextBlock Text="SESIONES ACTIVAS" FontSize="10.5" FontWeight="Bold" Foreground="#A78BFA" />
+                                            <TextBlock x:Name="StatActive" Text="0" FontSize="26" FontWeight="Bold" Foreground="#F1F5F9" Margin="0,4,0,0" />
+                                        </StackPanel>
+                                    </Border>
+                                </UniformGrid>
+
+                                <!-- Recent Connections -->
+                                <TextBlock Text="CONEXIONES RECIENTES" FontSize="11" FontWeight="Bold" Foreground="#6F84A3" Margin="0,0,0,10" />
+                                <ItemsControl x:Name="RecentConnectionsList">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="#121B2E" BorderBrush="#21314E" BorderThickness="1" CornerRadius="10"
+                                                    Padding="14,12" Width="236" Margin="0,0,10,10" Cursor="Hand"
+                                                    Tag="{Binding}" MouseLeftButtonDown="RecentCard_Click">
+                                                <StackPanel>
+                                                    <DockPanel Margin="0,0,0,6">
+                                                        <Border DockPanel.Dock="Right"
+                                                                Background="{Binding Protocol, Converter={StaticResource ProtocolBadgeBg}}"
+                                                                CornerRadius="4" Padding="6,2">
+                                                            <TextBlock Text="{Binding Protocol, Converter={StaticResource ProtocolBadgeText}}"
+                                                                       Foreground="{Binding Protocol, Converter={StaticResource ProtocolBadgeBrush}}"
+                                                                       FontSize="9.5" FontWeight="Bold" />
+                                                        </Border>
+                                                        <TextBlock Text="{Binding Name}" FontSize="13.5" FontWeight="SemiBold" Foreground="#F1F5F9" TextTrimming="CharacterEllipsis" />
+                                                    </DockPanel>
+                                                    <TextBlock Text="{Binding Endpoint}" FontSize="11.5" Foreground="#7A8FAE" TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <TextBlock x:Name="NoRecentsText" Text="Tus servidores más usados aparecerán aquí para conectarte con un clic."
+                                           FontSize="12.5" Foreground="#5F718D" Margin="0,2,0,0" />
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <!-- Persistent Active Session Container -->
+                        <Grid x:Name="SessionHostGrid" Visibility="Collapsed" />
+                    </Grid>
+                </Grid>
+            </Grid>
+
+            <!-- Bottom Guake Handle Bar -->
+            <Border Grid.Row="2" Background="#0F1624" BorderBrush="#24324D" BorderThickness="0,1,0,0"
+                    Cursor="Hand" ToolTip="Clic para ocultar consola" MouseLeftButtonDown="HideHandle_Click">
+                <Border Width="54" Height="3" CornerRadius="2" Background="#38BDF8" Opacity="0.55" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+        </Grid>
+    </Border>
+</Window>

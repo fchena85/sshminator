@@ -1,0 +1,128 @@
+using SSHminator.Core.Models;
+using SSHminator.Core.Security;
+using SSHminator.Core.Services;
+using Xunit;
+
+namespace SSHminator.Core.Tests;
+
+public sealed class CoreTests
+{
+    [Fact]
+    public void DefaultPorts_MatchProtocols()
+    {
+        Assert.Equal(22, ConnectionEntry.GetDefaultPort(ConnectionProtocol.Ssh));
+        Assert.Equal(3389, ConnectionEntry.GetDefaultPort(ConnectionProtocol.Rdp));
+    }
+
+    [Fact]
+    public void ValidateConnection_RejectsMissingFieldsAndBadPort()
+    {
+        var invalid = new ConnectionEntry { Name = "", Host = "10.0.0.1", Port = 22, Username = "root" };
+        Assert.False(ConnectionValidator.ValidateConnection(invalid).IsValid);
+
+        var badPort = new ConnectionEntry { Name = "Srv", Host = "10.0.0.1", Port = 70000, Username = "root" };
+        Assert.False(ConnectionValidator.ValidateConnection(badPort).IsValid);
+
+        var valid = new ConnectionEntry { Name = "Web01", Host = "10.0.0.1", Port = 2222, Username = "admin" };
+        Assert.True(ConnectionValidator.ValidateConnection(valid).IsValid);
+    }
+
+    [Fact]
+    public void FolderTree_CycleDetectionAndRecursiveDelete()
+    {
+        var ws = new WorkspaceData();
+        var root = new ConnectionFolder { Name = "Producción" };
+        var child = new ConnectionFolder { Name = "Linux", ParentFolderId = root.Id };
+        var other = new ConnectionFolder { Name = "Clientes" };
+        ws.Folders.AddRange(new[] { root, child, other });
+
+        var conn1 = new ConnectionEntry { Name = "app01", FolderId = child.Id, Host = "10.0.1.1", Username = "ubuntu" };
+        var conn2 = new ConnectionEntry { Name = "dc01", FolderId = other.Id, Host = "10.0.2.1", Protocol = ConnectionProtocol.Rdp, Port = 3389, Username = "Administrator" };
+        ws.Connections.AddRange(new[] { conn1, conn2 });
+
+        Assert.True(ConnectionValidator.WouldCreateCycle(ws, root.Id, child.Id));
+        Assert.True(ConnectionValidator.WouldCreateCycle(ws, root.Id, root.Id));
+        Assert.False(ConnectionValidator.WouldCreateCycle(ws, root.Id, other.Id));
+        Assert.Equal("Producción / Linux", ConnectionValidator.GetFolderPathLabel(ws, child.Id));
+
+        var (deletedFolders, deletedConns) = ConnectionValidator.DeleteFolderRecursive(ws, root.Id);
+        Assert.Equal(2, deletedFolders);
+        Assert.Equal(1, deletedConns);
+        Assert.Single(ws.Folders);
+        Assert.Single(ws.Connections);
+    }
+
+    [Fact]
+    public void SearchConnections_MatchesNameHostUserFolderAndProtocol()
+    {
+        var ws = new WorkspaceData();
+        var folder = new ConnectionFolder { Name = "DataCenter-AR" };
+        ws.Folders.Add(folder);
+        ws.Connections.Add(new ConnectionEntry { Name = "Nginx Edge", Host = "192.168.10.5", Username = "devops", FolderId = folder.Id, Protocol = ConnectionProtocol.Ssh });
+        ws.Connections.Add(new ConnectionEntry { Name = "SQL Server", Host = "192.168.10.20", Username = "sa_admin", FolderId = folder.Id, Protocol = ConnectionProtocol.Rdp, Port = 3389 });
+
+        Assert.Single(ConnectionValidator.SearchConnections(ws, "nginx"));
+        Assert.Single(ConnectionValidator.SearchConnections(ws, "10.20"));
+        Assert.Single(ConnectionValidator.SearchConnections(ws, "rdp"));
+        Assert.Equal(2, ConnectionValidator.SearchConnections(ws, "DataCenter-AR").Count);
+    }
+
+    [Fact]
+    public void PlainPortableSecretProtector_RoundTripsAndWarnsOnDpapiBlob()
+    {
+        var protector = new PlainPortableSecretProtector();
+        var protectedVal = protector.Protect("s3cr3t!Clave#2026");
+
+        Assert.StartsWith(PlainPortableSecretProtector.Prefix, protectedVal);
+        Assert.True(protector.TryUnprotect(protectedVal, out var plain, out var warning));
+        Assert.Equal("s3cr3t!Clave#2026", plain);
+        Assert.Null(warning);
+
+        Assert.False(protector.TryUnprotect("dpapi:AAAAAA==", out var empty, out var dpapiWarn));
+        Assert.Equal(string.Empty, empty);
+        Assert.NotNull(dpapiWarn);
+    }
+
+    [Fact]
+    public void WorkspaceStore_SavesLoadsAndClampsSettings()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), $"sshminator-test-{Guid.NewGuid():N}");
+        try
+        {
+            var store = new WorkspaceStore(dir);
+            var ws = new WorkspaceData();
+            ws.Folders.Add(new ConnectionFolder { Name = "Lab" });
+            ws.Connections.Add(new ConnectionEntry
+            {
+                Name = "Proxmox",
+                Host = "10.10.10.1",
+                Port = 22,
+                Username = "root",
+                SshVersion = SshProtocolVersion.Ssh1
+            });
+            store.SaveWorkspace(ws);
+
+            var loaded = store.LoadWorkspace();
+            Assert.Single(loaded.Folders);
+            Assert.Single(loaded.Connections);
+            Assert.Equal(SshProtocolVersion.Ssh1, loaded.Connections[0].SshVersion);
+
+            store.SaveSettings(new AppSettings { Hotkey = "", WindowHeightPercent = 5.0, TerminalFontSize = 99 });
+            var settings = store.LoadSettings();
+            Assert.Equal("F12", settings.Hotkey);
+            Assert.Equal(0.98, settings.WindowHeightPercent);
+            Assert.Equal(28, settings.TerminalFontSize);
+        }
+        finally
+        {
+            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+        }
+    }
+
+    [Fact]
+    public void SshVersionWarning_OnlyForSsh1()
+    {
+        Assert.Null(ConnectionValidator.GetSshVersionWarning(SshProtocolVersion.Ssh2));
+        Assert.NotNull(ConnectionValidator.GetSshVersionWarning(SshProtocolVersion.Ssh1));
+    }
+}

@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SSHminator Terminal</title>
+  <link rel="stylesheet" href="xterm.css" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #0A0F1A;
+      overflow: hidden;
+      font-family: 'Cascadia Code', Consolas, 'Courier New', monospace;
+    }
+    #terminal {
+      width: 100%;
+      height: 100%;
+      padding: 8px 10px 4px 10px;
+    }
+    .xterm-viewport::-webkit-scrollbar {
+      width: 8px;
+    }
+    .xterm-viewport::-webkit-scrollbar-track {
+      background: #0A0F1A;
+    }
+    .xterm-viewport::-webkit-scrollbar-thumb {
+      background: #24324D;
+      border-radius: 4px;
+    }
+    .xterm-viewport::-webkit-scrollbar-thumb:hover {
+      background: #33476A;
+    }
+  </style>
+</head>
+<body>
+  <div id="terminal"></div>
+  <script src="xterm.js"></script>
+  <script src="addon-fit.js"></script>
+  <script>
+    (function () {
+      const term = new window.Terminal({
+        cursorBlink: true,
+        cursorStyle: 'bar',
+        fontFamily: "'Cascadia Code', Consolas, 'Courier New', monospace",
+        fontSize: 14,
+        lineHeight: 1.18,
+        scrollback: 5000,
+        allowProposedApi: false,
+        theme: {
+          background: '#0A0F1A',
+          foreground: '#E2E8F0',
+          cursor: '#38BDF8',
+          cursorAccent: '#0A0F1A',
+          selectionBackground: 'rgba(56, 189, 248, 0.28)',
+          black: '#1E293B',
+          red: '#F87171',
+          green: '#34D399',
+          yellow: '#FBBF24',
+          blue: '#60A5FA',
+          magenta: '#C084FC',
+          cyan: '#22D3EE',
+          white: '#CBD5E1',
+          brightBlack: '#475569',
+          brightRed: '#FCA5A5',
+          brightGreen: '#6EE7B7',
+          brightYellow: '#FDE68A',
+          brightBlue: '#93C5FD',
+          brightMagenta: '#D8B4FE',
+          brightCyan: '#67E8F9',
+          brightWhite: '#F8FAFC'
+        }
+      });
+
+      const fitAddon = new window.FitAddon.FitAddon();
+      term.loadAddon(fitAddon);
+      term.open(document.getElementById('terminal'));
+
+      function post(obj) {
+        if (window.chrome && window.chrome.webview) {
+          window.chrome.webview.postMessage(JSON.stringify(obj));
+        }
+      }
+
+      let resizeTimer = null;
+      function sendResize() {
+        try {
+          fitAddon.fit();
+          post({ type: 'resize', cols: term.cols, rows: term.rows });
+        } catch (e) {}
+      }
+
+      window.addEventListener('resize', function () {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(sendResize, 60);
+      });
+
+      // Right-click copies selection or pastes from clipboard
+      document.getElementById('terminal').addEventListener('contextmenu', function (e) {
+        e.preventDefault();
+        if (term.hasSelection()) {
+          const text = term.getSelection();
+          post({ type: 'copy', text: text });
+          term.clearSelection();
+        } else {
+          post({ type: 'pasteRequest' });
+        }
+      });
+
+      // Ctrl+Shift+C / Ctrl+Shift+V clipboard shortcuts
+      term.attachCustomKeyEventHandler(function (e) {
+        if (e.type !== 'keydown') return true;
+        if (e.ctrlKey && e.shiftKey && (e.key === 'C' || e.key === 'c')) {
+          if (term.hasSelection()) {
+            post({ type: 'copy', text: term.getSelection() });
+          }
+          return false;
+        }
+        if (e.ctrlKey && e.shiftKey && (e.key === 'V' || e.key === 'v')) {
+          post({ type: 'pasteRequest' });
+          return false;
+        }
+        return true;
+      });
+
+      term.onData(function (data) {
+        post({ type: 'data', data: data });
+      });
+
+      if (window.chrome && window.chrome.webview) {
+        window.chrome.webview.addEventListener('message', function (ev) {
+          let msg;
+          try {
+            msg = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data;
+          } catch (e) {
+            return;
+          }
+          switch (msg.type) {
+            case 'write':
+              term.write(msg.data);
+              break;
+            case 'clear':
+              term.clear();
+              break;
+            case 'focus':
+              term.focus();
+              break;
+            case 'fit':
+              sendResize();
+              break;
+            case 'config':
+              if (msg.fontSize) term.options.fontSize = msg.fontSize;
+              if (msg.fontFamily) term.options.fontFamily = msg.fontFamily;
+              if (msg.scrollback) term.options.scrollback = msg.scrollback;
+              sendResize();
+              break;
+          }
+        });
+      }
+
+      setTimeout(function () {
+        sendResize();
+        term.focus();
+        post({ type: 'ready', cols: term.cols, rows: term.rows });
+      }, 40);
+    })();
+  </script>
+</body>
+</html>

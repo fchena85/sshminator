@@ -1,0 +1,156 @@
+<Window x:Class="SSHminator.App.Views.ConnectionDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Conexión"
+        Width="520" Height="640"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        Background="#0E1525"
+        ShowInTaskbar="False">
+    <Border BorderBrush="#24324D" BorderThickness="1" Padding="24">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <StackPanel Margin="0,0,0,16">
+                <TextBlock x:Name="TitleText" Text="Nueva conexión" FontSize="19" FontWeight="SemiBold" Foreground="#F1F5F9" />
+                <TextBlock Text="Configurá los datos de acceso SSH o Escritorio Remoto (RDP)." FontSize="12.5" Foreground="#8FA1BD" Margin="0,3,0,0" />
+            </StackPanel>
+
+            <!-- Form Body -->
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
+                <StackPanel>
+                    <!-- Protocol Segmented Switch -->
+                    <TextBlock Text="TIPO DE CONEXIÓN" Style="{StaticResource FieldLabel}" />
+                    <Border Background="#121A2B" BorderBrush="#24324D" BorderThickness="1" CornerRadius="8" Padding="3" Margin="0,0,0,14">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Button x:Name="SshToggleBtn" Content="SSH  (Consola)" Click="SshToggle_Click" Padding="10,7" FontWeight="SemiBold" BorderThickness="0" Cursor="Hand" />
+                            <Button x:Name="RdpToggleBtn" Grid.Column="1" Content="RDP  (Escritorio Remoto)" Click="RdpToggle_Click" Padding="10,7" FontWeight="SemiBold" BorderThickness="0" Cursor="Hand" />
+                        </Grid>
+                    </Border>
+
+                    <!-- Name & Folder -->
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.2*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="NOMBRE" Style="{StaticResource FieldLabel}" />
+                            <TextBox x:Name="NameBox" Style="{StaticResource DarkTextBox}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="CARPETA" Style="{StaticResource FieldLabel}" />
+                            <ComboBox x:Name="FolderCombo" Style="{StaticResource DarkComboBox}" DisplayMemberPath="Label" SelectedValuePath="Id" />
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Host & Port -->
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="110" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="IP O HOSTNAME" Style="{StaticResource FieldLabel}" />
+                            <TextBox x:Name="HostBox" Style="{StaticResource DarkTextBox}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="PUERTO" Style="{StaticResource FieldLabel}" />
+                            <TextBox x:Name="PortBox" Style="{StaticResource DarkTextBox}" Text="22" />
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Username & Password -->
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="USUARIO" Style="{StaticResource FieldLabel}" />
+                            <TextBox x:Name="UserBox" Style="{StaticResource DarkTextBox}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="PASSWORD" Style="{StaticResource FieldLabel}" />
+                            <Grid>
+                                <PasswordBox x:Name="PassBox" Style="{StaticResource DarkPasswordBox}" Padding="10,7,36,7" />
+                                <TextBox x:Name="PassVisibleBox" Style="{StaticResource DarkTextBox}" Padding="10,7,36,7" Visibility="Collapsed" />
+                                <Button x:Name="TogglePassBtn"
+                                        Content="👁"
+                                        Width="30" Height="28"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Center"
+                                        Margin="0,0,3,0"
+                                        Style="{StaticResource GhostButton}"
+                                        Padding="0"
+                                        Click="TogglePassword_Click"
+                                        ToolTip="Mostrar / ocultar contraseña" />
+                            </Grid>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- SSH Specific Section -->
+                    <StackPanel x:Name="SshOptionsPanel" Margin="0,0,0,12">
+                        <TextBlock Text="VERSIÓN DE SSH" Style="{StaticResource FieldLabel}" />
+                        <ComboBox x:Name="SshVersionCombo" Style="{StaticResource DarkComboBox}" SelectionChanged="SshVersion_Changed">
+                            <ComboBoxItem Content="SSH-2 (Recomendado)" Tag="Ssh2" />
+                            <ComboBoxItem Content="SSH-1 (Legado / obsoleto)" Tag="Ssh1" />
+                        </ComboBox>
+                        <Border x:Name="Ssh1WarningBanner"
+                                Visibility="Collapsed"
+                                Background="#2D220B"
+                                BorderBrush="#78520F"
+                                BorderThickness="1"
+                                CornerRadius="7"
+                                Padding="10,8"
+                                Margin="0,8,0,0">
+                            <TextBlock Text="Aviso: SSH-1 está obsoleto por motivos de seguridad. Los clientes y servidores modernos negocian SSH-2; el valor se conserva como referencia del perfil."
+                                       Foreground="#FCD34D" FontSize="11.5" TextWrapping="Wrap" />
+                        </Border>
+                    </StackPanel>
+
+                    <!-- RDP Specific Section -->
+                    <StackPanel x:Name="RdpOptionsPanel" Visibility="Collapsed" Margin="0,0,0,12">
+                        <TextBlock Text="DOMINIO (OPCIONAL PARA RDP)" Style="{StaticResource FieldLabel}" />
+                        <TextBox x:Name="DomainBox" Style="{StaticResource DarkTextBox}" Margin="0,0,0,10" />
+                        <CheckBox x:Name="SmartSizingCheck" Content="Ajustar pantalla automáticamente al tamaño de la pestaña" Style="{StaticResource DarkCheckBox}" IsChecked="True" Margin="0,0,0,6" />
+                        <CheckBox x:Name="ClipboardCheck" Content="Compartir portapapeles con el equipo remoto" Style="{StaticResource DarkCheckBox}" IsChecked="True" Margin="0,0,0,6" />
+                        <CheckBox x:Name="IgnoreCertCheck" Content="Conectar sin bloquear por certificados autofirmados" Style="{StaticResource DarkCheckBox}" IsChecked="True" />
+                    </StackPanel>
+
+                    <!-- Notes -->
+                    <TextBlock Text="NOTAS (OPCIONAL)" Style="{StaticResource FieldLabel}" />
+                    <TextBox x:Name="NotesBox" Style="{StaticResource DarkTextBox}" Height="58" TextWrapping="Wrap" AcceptsReturn="True" VerticalContentAlignment="Top" Margin="0,0,0,12" />
+
+                    <!-- Color Tag -->
+                    <TextBlock Text="COLOR EN LA LISTA" Style="{StaticResource FieldLabel}" />
+                    <StackPanel x:Name="ColorPanel" Orientation="Horizontal" Margin="0,2,0,4" />
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Footer -->
+            <StackPanel Grid.Row="2" Margin="0,14,0,0">
+                <TextBlock x:Name="ErrorText" Foreground="#FDA4AF" FontSize="12" Margin="0,0,0,8" Visibility="Collapsed" TextWrapping="Wrap" />
+                <Grid>
+                    <Button Content="Cancelar" Style="{StaticResource SurfaceButton}" HorizontalAlignment="Left" Click="Cancel_Click" IsCancel="True" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Content="Guardar" Style="{StaticResource SurfaceButton}" Click="SaveOnly_Click" Margin="0,0,8,0" />
+                        <Button Content="Guardar y conectar" Style="{StaticResource PrimaryButton}" Click="SaveAndConnect_Click" IsDefault="True" />
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

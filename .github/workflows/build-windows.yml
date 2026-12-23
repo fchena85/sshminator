@@ -1,0 +1,86 @@
+name: Build Portable Windows Executable
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ "v*" ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test-core:
+    name: Test Core Library (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Restore & Test SSHminator.Core
+        run: dotnet test tests/SSHminator.Core.Tests/SSHminator.Core.Tests.csproj -c Release
+
+  build-windows-portable:
+    name: Build Portable Windows x64 (.exe)
+    needs: test-core
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Publish Portable Single-File EXE
+        run: |
+          dotnet publish src/SSHminator.App/SSHminator.App.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:EnableCompressionInSingleFile=true `
+            -p:DebugType=none `
+            -o publish/SSHminator-win-x64-portable
+
+      - name: Create Portable README Note & ZIP
+        shell: pwsh
+        run: |
+          $dir = "publish/SSHminator-win-x64-portable"
+          New-Item -ItemType Directory -Force -Path "$dir/data" | Out-Null
+          @"
+          SSHminator Portable (Windows x64)
+          =================================
+          1. Ejecutá SSHminator.exe (no requiere instalación ni .NET).
+          2. Presioná F12 (configurable) para mostrar/ocultar la consola tipo Guake.
+          3. Tus carpetas, servidores y configuración se guardan en la carpeta ./data junto al ejecutable.
+          4. En Windows 11 WebView2 ya viene preinstalado. En Windows 10 asegurate de tener WebView2 Runtime Evergreen.
+          "@ | Set-Content -Path "$dir/LEEME-PORTABLE.txt" -Encoding UTF8
+
+          Compress-Archive -Path "$dir/*" -DestinationPath "publish/SSHminator-win-x64-portable.zip" -Force
+          Get-ChildItem publish -Recurse | Select-Object FullName, Length
+
+      - name: Upload Portable ZIP Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SSHminator-win-x64-portable
+          path: publish/SSHminator-win-x64-portable.zip
+          retention-days: 90
+
+      - name: Upload Standalone EXE Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SSHminator-exe
+          path: publish/SSHminator-win-x64-portable/SSHminator.exe
+          retention-days: 90
+
+      - name: Publish GitHub Release on Tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            publish/SSHminator-win-x64-portable.zip
+            publish/SSHminator-win-x64-portable/SSHminator.exe
+          generate_release_notes: true

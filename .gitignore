@@ -1,0 +1,25 @@
+# Build outputs
+bin/
+obj/
+publish/
+artifacts/
+*.user
+*.suo
+*.cache
+*.log
+
+# Visual Studio / Rider / VS Code
+.vs/
+.idea/
+.vscode/
+
+# Portable runtime data (contains saved connections/credentials)
+data/
+**/data/connections.json
+**/data/settings.json
+**/data/webview2/
+**/data/error.log
+
+# OS files
+.DS_Store
+Thumbs.db
