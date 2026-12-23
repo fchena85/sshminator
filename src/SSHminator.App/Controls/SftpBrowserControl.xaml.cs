@@ -153,26 +153,46 @@ public partial class SftpBrowserControl : System.Windows.Controls.UserControl, I
             if (dlg.ShowDialog(Window.GetWindow(this)) != true) return;
 
             int uploaded = 0;
+            int totalFiles = dlg.FileNames.Length;
             foreach (var localFile in dlg.FileNames)
             {
                 var name = Path.GetFileName(localFile);
                 var remotePath = SftpSessionService.CombineUnixPath(_sftp.CurrentDirectory, name);
-                FooterText.Text = $"Subiendo {name}...";
-                await _sftp.UploadFileAsync(localFile, remotePath);
+                UpdateTransferProgress($"Subiendo {name} ({uploaded + 1}/{totalFiles})", 0, active: true);
+                await _sftp.UploadFileAsync(localFile, remotePath, (pct, bytes, total) =>
+                {
+                    Dispatcher.BeginInvoke(() =>
+                        UpdateTransferProgress($"Subiendo {name} ({SftpItemInfo.FormatSize((long)bytes)} / {SftpItemInfo.FormatSize(total)})", pct, active: true));
+                });
                 uploaded++;
             }
 
+            UpdateTransferProgress(string.Empty, 100, active: false);
             await LoadDirectoryAsync(_sftp.CurrentDirectory);
             FooterText.Text = $"Se subieron {uploaded} archivo(s) a {_sftp.CurrentDirectory}";
         }
         catch (Exception ex)
         {
+            UpdateTransferProgress(string.Empty, 0, active: false);
             ShowMessage($"Error al subir archivo(s):\n{ex.Message}", "Subir por SFTP", MessageBoxImage.Error);
         }
         finally
         {
             SuppressBlurRequested?.Invoke(false);
         }
+    }
+
+    private void UpdateTransferProgress(string label, int percent, bool active)
+    {
+        if (!active)
+        {
+            TransferPanel.Visibility = Visibility.Collapsed;
+            return;
+        }
+        TransferPanel.Visibility = Visibility.Visible;
+        TransferProgressBar.Value = percent;
+        TransferPercentText.Text = $"{percent}%";
+        FooterText.Text = $"{label} — {percent}%";
     }
 
     private async void NewFolder_Click(object sender, RoutedEventArgs e)
@@ -234,12 +254,18 @@ public partial class SftpBrowserControl : System.Windows.Controls.UserControl, I
             };
             if (dlg.ShowDialog(Window.GetWindow(this)) != true) return;
 
-            FooterText.Text = $"Descargando {item.Name}...";
-            await _sftp.DownloadFileAsync(item.FullPath, dlg.FileName);
-            FooterText.Text = $"Descargado: {item.Name}";
+            UpdateTransferProgress($"Descargando {item.Name}", 0, active: true);
+            await _sftp.DownloadFileAsync(item.FullPath, dlg.FileName, item.Size, (pct, bytes, total) =>
+            {
+                Dispatcher.BeginInvoke(() =>
+                    UpdateTransferProgress($"Descargando {item.Name} ({SftpItemInfo.FormatSize((long)bytes)} / {SftpItemInfo.FormatSize(total)})", pct, active: true));
+            });
+            UpdateTransferProgress(string.Empty, 100, active: false);
+            FooterText.Text = $"Descargado: {item.Name} (100%)";
         }
         catch (Exception ex)
         {
+            UpdateTransferProgress(string.Empty, 0, active: false);
             ShowMessage($"Error al descargar \"{item.Name}\":\n{ex.Message}", "Descargar por SFTP", MessageBoxImage.Error);
         }
         finally

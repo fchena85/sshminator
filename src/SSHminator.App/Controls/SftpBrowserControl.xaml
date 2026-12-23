@@ -155,9 +155,20 @@
             </Border>
         </Grid>
 
-        <!-- Bottom SFTP Status Bar -->
+        <!-- Bottom SFTP Status & Transfer Progress Bar -->
         <Border Grid.Row="3" Background="#0D1422" BorderBrush="#1C2942" BorderThickness="0,1,0,0" Padding="10,0">
-            <TextBlock x:Name="FooterText" Text="0 elementos" FontSize="11" Foreground="#6F84A3" VerticalAlignment="Center" />
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="FooterText" Text="0 elementos" FontSize="11" Foreground="#6F84A3" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                <StackPanel x:Name="TransferPanel" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed" Margin="10,0,0,0">
+                    <ProgressBar x:Name="TransferProgressBar" Width="110" Height="7" Minimum="0" Maximum="100" Value="0"
+                                 Foreground="#38BDF8" Background="#1A263D" BorderThickness="0" VerticalAlignment="Center" />
+                    <TextBlock x:Name="TransferPercentText" Text="0%" FontSize="11" FontWeight="SemiBold" Foreground="#7DD3FC" Margin="7,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+            </Grid>
         </Border>
     </Grid>
 </UserControl>

@@ -336,11 +336,13 @@
                                             <Border x:Name="TabBorder" CornerRadius="7,7,0,0" Margin="0,0,3,0" Padding="10,0,6,0"
                                                     Cursor="Hand" Tag="{Binding}" MouseLeftButtonDown="TabHeader_Click"
                                                     ContextMenuOpening="TabContextMenu_Opening"
+                                                    Visibility="{Binding IsHiddenInBackground, Converter={StaticResource InvBoolToVis}}"
                                                     BorderThickness="1,1,1,0">
                                                 <Border.ContextMenu>
                                                     <ContextMenu>
                                                         <MenuItem x:Name="TabCtxConnectSftp" Header="📂 Conectar por SFTP (panel dividido)" FontWeight="SemiBold" Foreground="#C4B5FD" Click="TabCtxConnectSftp_Click" />
                                                         <MenuItem x:Name="TabCtxCloseSftp" Header="✕ Cerrar panel SFTP" Foreground="#FDA4AF" Click="TabCtxCloseSftp_Click" />
+                                                        <MenuItem x:Name="TabCtxHideCmd" Header="👻 Ocultar en segundo plano" FontWeight="SemiBold" Foreground="#FBBF24" Click="TabCtxHideInBackground_Click" />
                                                         <Separator x:Name="TabCtxSftpSep" />
                                                         <MenuItem Header="⧉ Abrir otra instancia" Click="TabCtxDuplicate_Click" />
                                                         <MenuItem Header="× Cerrar pestaña" Foreground="#FDA4AF" Click="TabCtxClose_Click" />
@@ -376,10 +378,23 @@
                                 </ItemsControl>
                             </ScrollViewer>
 
-                            <!-- Quick New Tab Button -->
-                            <Button Grid.Column="2" Content="+" Width="30" Height="28" Padding="0" Margin="4,0,8,0"
-                                    Style="{StaticResource GhostButton}" FontSize="16"
-                                    ToolTip="Nueva conexión" Click="NewConnection_Click" />
+                            <!-- Background Tabs Restore + Quick New Tab -->
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0,8,0">
+                                <Button x:Name="HiddenTabsBtn"
+                                        Content="👻 0 ocultas"
+                                        Padding="8,4"
+                                        Margin="0,0,4,0"
+                                        FontSize="11.5"
+                                        FontWeight="SemiBold"
+                                        Foreground="#FBBF24"
+                                        Style="{StaticResource SurfaceButton}"
+                                        Visibility="Collapsed"
+                                        ToolTip="Ver y restaurar consolas ocultas en segundo plano"
+                                        Click="HiddenTabsBtn_Click" />
+                                <Button Content="+" Width="30" Height="28" Padding="0"
+                                        Style="{StaticResource GhostButton}" FontSize="16"
+                                        ToolTip="Nueva conexión" Click="NewConnection_Click" />
+                            </StackPanel>
                         </Grid>
                     </Border>
 

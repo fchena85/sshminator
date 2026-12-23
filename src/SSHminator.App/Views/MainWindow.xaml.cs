@@ -447,12 +447,14 @@ public partial class MainWindow : Window
 
         if (_activeTab == tab)
         {
-            if (_tabs.Count > 0)
-                ActivateTab(_tabs[Math.Clamp(idx - 1, 0, _tabs.Count - 1)]);
+            var visibleTabs = _tabs.Where(t => !t.IsHiddenInBackground).ToList();
+            if (visibleTabs.Count > 0)
+                ActivateTab(visibleTabs[Math.Clamp(idx - 1, 0, visibleTabs.Count - 1)]);
             else
                 ActivateTab(null);
         }
 
+        UpdateHiddenTabsIndicator();
         UpdateHomeDashboard();
     }
 
@@ -790,6 +792,7 @@ public partial class MainWindow : Window
 
         bool isSsh = tab.Protocol == ConnectionProtocol.Ssh && tab.View is SshTerminalControl;
         bool sftpOpen = tab.View is SshTerminalControl ssh && ssh.IsSftpOpen;
+        bool isCmd = tab.Protocol == ConnectionProtocol.Cmd;
 
         foreach (var item in fe.ContextMenu.Items)
         {
@@ -799,12 +802,74 @@ public partial class MainWindow : Window
                     mi.Visibility = isSsh && !sftpOpen ? Visibility.Visible : Visibility.Collapsed;
                 else if (mi.Name == "TabCtxCloseSftp")
                     mi.Visibility = isSsh && sftpOpen ? Visibility.Visible : Visibility.Collapsed;
+                else if (mi.Name == "TabCtxHideCmd")
+                    mi.Visibility = isCmd && !tab.IsHiddenInBackground ? Visibility.Visible : Visibility.Collapsed;
             }
             else if (item is Separator sep && sep.Name == "TabCtxSftpSep")
             {
-                sep.Visibility = isSsh ? Visibility.Visible : Visibility.Collapsed;
+                sep.Visibility = isSsh || isCmd ? Visibility.Visible : Visibility.Collapsed;
             }
         }
+    }
+
+    private void TabCtxHideInBackground_Click(object sender, RoutedEventArgs e)
+    {
+        var tab = GetTabFromMenuItem(sender);
+        if (tab == null) return;
+
+        tab.IsHiddenInBackground = true;
+        if (_activeTab == tab)
+        {
+            var nextVisible = _tabs.FirstOrDefault(t => !t.IsHiddenInBackground);
+            ActivateTab(nextVisible);
+        }
+        UpdateHiddenTabsIndicator();
+    }
+
+    private void HiddenTabsBtn_Click(object sender, RoutedEventArgs e)
+    {
+        var hidden = _tabs.Where(t => t.IsHiddenInBackground).ToList();
+        if (hidden.Count == 0) return;
+
+        var menu = new ContextMenu();
+        foreach (var tab in hidden)
+        {
+            var mi = new MenuItem
+            {
+                Header = $"👻 {tab.Title}  ({tab.StatusText})"
+            };
+            mi.Click += (_, _) =>
+            {
+                tab.IsHiddenInBackground = false;
+                UpdateHiddenTabsIndicator();
+                ActivateTab(tab);
+            };
+            menu.Items.Add(mi);
+        }
+
+        if (hidden.Count > 1)
+        {
+            menu.Items.Add(new Separator());
+            var showAll = new MenuItem { Header = "Mostrar todas las pestañas ocultas", FontWeight = FontWeights.SemiBold };
+            showAll.Click += (_, _) =>
+            {
+                foreach (var t in hidden) t.IsHiddenInBackground = false;
+                UpdateHiddenTabsIndicator();
+                ActivateTab(hidden[0]);
+            };
+            menu.Items.Add(showAll);
+        }
+
+        menu.PlacementTarget = HiddenTabsBtn;
+        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        menu.IsOpen = true;
+    }
+
+    private void UpdateHiddenTabsIndicator()
+    {
+        int count = _tabs.Count(t => t.IsHiddenInBackground);
+        HiddenTabsBtn.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        HiddenTabsBtn.Content = count == 1 ? "👻 1 en 2° plano" : $"👻 {count} en 2° plano";
     }
 
     private async void TabCtxConnectSftp_Click(object sender, RoutedEventArgs e)

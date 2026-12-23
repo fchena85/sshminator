@@ -132,23 +132,54 @@ public sealed class SftpSessionService : IDisposable
         });
     }
 
-    public async Task DownloadFileAsync(string remotePath, string localPath)
+    public async Task DownloadFileAsync(
+        string remotePath,
+        string localPath,
+        long knownSize = -1,
+        Action<int, ulong, long>? progressCallback = null)
     {
         var client = EnsureConnected();
         await Task.Run(() =>
         {
+            long total = knownSize >= 0 ? knownSize : client.GetAttributes(remotePath).Size;
+            int lastPct = -1;
             using var fs = File.Create(localPath);
-            client.DownloadFile(remotePath, fs);
+            client.DownloadFile(remotePath, fs, downloaded =>
+            {
+                if (progressCallback == null) return;
+                int pct = total > 0 ? (int)Math.Clamp(downloaded * 100UL / (ulong)total, 0UL, 100UL) : 100;
+                if (pct != lastPct)
+                {
+                    lastPct = pct;
+                    progressCallback(pct, downloaded, total);
+                }
+            });
+            progressCallback?.Invoke(100, (ulong)Math.Max(0, total), total);
         });
     }
 
-    public async Task UploadFileAsync(string localPath, string remotePath)
+    public async Task UploadFileAsync(
+        string localPath,
+        string remotePath,
+        Action<int, ulong, long>? progressCallback = null)
     {
         var client = EnsureConnected();
         await Task.Run(() =>
         {
+            long total = new FileInfo(localPath).Length;
+            int lastPct = -1;
             using var fs = File.OpenRead(localPath);
-            client.UploadFile(fs, remotePath, canOverride: true);
+            client.UploadFile(fs, remotePath, canOverride: true, uploaded =>
+            {
+                if (progressCallback == null) return;
+                int pct = total > 0 ? (int)Math.Clamp(uploaded * 100UL / (ulong)total, 0UL, 100UL) : 100;
+                if (pct != lastPct)
+                {
+                    lastPct = pct;
+                    progressCallback(pct, uploaded, total);
+                }
+            });
+            progressCallback?.Invoke(100, (ulong)Math.Max(0, total), total);
         });
     }
 

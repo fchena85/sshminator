@@ -11,6 +11,7 @@ public sealed class SessionTabItem : INotifyPropertyChanged, IDisposable
     private SessionState _state = SessionState.Idle;
     private string _statusText = "Iniciando...";
     private bool _isActive;
+    private bool _isHiddenInBackground;
 
     public string TabId { get; } = Guid.NewGuid().ToString("N");
     public ConnectionEntry Connection { get; }
@@ -49,6 +50,12 @@ public sealed class SessionTabItem : INotifyPropertyChanged, IDisposable
     {
         get => _isActive;
         set { if (_isActive != value) { _isActive = value; OnPropertyChanged(); } }
+    }
+
+    public bool IsHiddenInBackground
+    {
+        get => _isHiddenInBackground;
+        set { if (_isHiddenInBackground != value) { _isHiddenInBackground = value; OnPropertyChanged(); } }
     }
 
     public bool IsConnectedOrConnecting => State is SessionState.Connected or SessionState.Connecting;
