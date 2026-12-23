@@ -81,14 +81,14 @@ jobs:
           Get-ChildItem publish -Recurse | Select-Object FullName, Length
 
       - name: Upload Portable ZIP Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: SSHminator-win-x64-portable
           path: publish/SSHminator-win-x64-portable.zip
           retention-days: 90
 
       - name: Upload Standalone EXE Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: SSHminator-exe
           path: publish/SSHminator-win-x64-portable/SSHminator.exe
