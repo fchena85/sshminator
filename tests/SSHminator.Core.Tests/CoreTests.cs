@@ -116,7 +116,7 @@ public sealed class CoreTests
             store.SaveSettings(new AppSettings { Hotkey = "", WindowHeightPercent = 5.0, TerminalFontSize = 99 });
             var settings = store.LoadSettings();
             Assert.Equal("F12", settings.Hotkey);
-            Assert.Equal(0.98, settings.WindowHeightPercent);
+            Assert.Equal(1.00, settings.WindowHeightPercent);
             Assert.Equal(28, settings.TerminalFontSize);
         }
         finally

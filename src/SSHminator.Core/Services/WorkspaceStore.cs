@@ -120,7 +120,7 @@ public sealed class WorkspaceStore
 
     private static void NormalizeSettings(AppSettings s)
     {
-        s.WindowHeightPercent = Math.Clamp(s.WindowHeightPercent, 0.30, 0.98);
+        s.WindowHeightPercent = Math.Clamp(s.WindowHeightPercent, 0.30, 1.00);
         s.WindowWidthPercent = Math.Clamp(s.WindowWidthPercent, 0.45, 1.00);
         s.WindowOpacity = Math.Clamp(s.WindowOpacity, 0.55, 1.00);
         s.AnimationDurationMs = Math.Clamp(s.AnimationDurationMs, 0, 500);

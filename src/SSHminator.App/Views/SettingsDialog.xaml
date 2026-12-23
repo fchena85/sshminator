@@ -49,7 +49,7 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel>
                                     <TextBlock Text="Altura de la ventana (%)" Style="{StaticResource FieldLabel}" />
-                                    <Slider x:Name="HeightSlider" Minimum="35" Maximum="95" Value="65" TickFrequency="5" ValueChanged="Slider_Changed" />
+                                    <Slider x:Name="HeightSlider" Minimum="35" Maximum="100" Value="65" TickFrequency="5" ValueChanged="Slider_Changed" />
                                 </StackPanel>
                                 <TextBlock x:Name="HeightLabel" Grid.Column="1" Text="65%" VerticalAlignment="Bottom" HorizontalAlignment="Right" Foreground="#E2E8F0" FontWeight="SemiBold" />
                             </Grid>
