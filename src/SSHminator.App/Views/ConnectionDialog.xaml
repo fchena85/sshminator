@@ -83,11 +83,11 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <StackPanel>
-                                <TextBlock Text="USUARIO" Style="{StaticResource FieldLabel}" />
-                                <TextBox x:Name="UserBox" Style="{StaticResource DarkTextBox}" />
+                                <TextBlock Text="USUARIO (OPCIONAL)" Style="{StaticResource FieldLabel}" />
+                                <TextBox x:Name="UserBox" Style="{StaticResource DarkTextBox}" ToolTip="Si lo dejás vacío, se solicitará al conectar" />
                             </StackPanel>
                             <StackPanel Grid.Column="2">
-                                <TextBlock Text="PASSWORD" Style="{StaticResource FieldLabel}" />
+                                <TextBlock Text="PASSWORD (OPCIONAL)" Style="{StaticResource FieldLabel}" />
                                 <Grid>
                                     <PasswordBox x:Name="PassBox" Style="{StaticResource DarkPasswordBox}" Padding="10,6,36,6" />
                                     <TextBox x:Name="PassVisibleBox" Style="{StaticResource DarkTextBox}" Padding="10,6,36,6" Visibility="Collapsed" />

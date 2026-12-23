@@ -29,9 +29,6 @@ public static class ConnectionValidator
         if (entry.Port is < 1 or > 65535)
             return (false, "El puerto debe estar entre 1 y 65535.");
 
-        if (string.IsNullOrWhiteSpace(entry.Username))
-            return (false, "Ingresá un usuario para la conexión.");
-
         return (true, null);
     }
 

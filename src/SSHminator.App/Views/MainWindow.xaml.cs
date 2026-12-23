@@ -40,7 +40,9 @@ public sealed class ConnectionNodeVm
         ? (!string.IsNullOrWhiteSpace(Entry.CmdWorkingDirectory)
             ? Entry.CmdWorkingDirectory
             : string.IsNullOrWhiteSpace(Entry.CmdStartupCommands) ? "cmd.exe (Local)" : "cmd.exe (Batch)")
-        : $"{Entry.Username}@{Entry.Host}:{Entry.Port}";
+        : string.IsNullOrWhiteSpace(Entry.Username)
+            ? $"{Entry.Host}:{Entry.Port}"
+            : $"{Entry.Username}@{Entry.Host}:{Entry.Port}";
 
     public ConnectionNodeVm(ConnectionEntry entry) => Entry = entry;
 }
@@ -267,17 +269,66 @@ public partial class MainWindow : Window
         }
 
         string? warning = null;
-        if (!_protector.TryUnprotect(entry.ProtectedPassword, out var password, out var decryptWarning))
+        string password = string.Empty;
+        if (entry.Protocol != ConnectionProtocol.Cmd &&
+            !_protector.TryUnprotect(entry.ProtectedPassword, out password, out var decryptWarning))
         {
             warning = decryptWarning;
+        }
+
+        var sessionEntry = entry;
+        if (entry.Protocol is ConnectionProtocol.Ssh or ConnectionProtocol.Rdp &&
+            (string.IsNullOrWhiteSpace(entry.Username) || string.IsNullOrEmpty(password)))
+        {
+            _guakeController.SetSuppressBlurHide(true);
+            try
+            {
+                var prompt = new CredentialsPromptDialog(entry, password) { Owner = this };
+                if (prompt.ShowDialog() != true)
+                    return;
+
+                password = prompt.EnteredPassword;
+                if (prompt.SaveToProfile)
+                {
+                    entry.Username = prompt.EnteredUsername;
+                    entry.ProtectedPassword = string.IsNullOrEmpty(password) ? null : _protector.Protect(password);
+                    entry.UpdatedAt = DateTimeOffset.UtcNow;
+                    _store.SaveWorkspace(_workspace);
+                    RebuildTree();
+                }
+                else
+                {
+                    sessionEntry = new ConnectionEntry
+                    {
+                        Id = entry.Id,
+                        Name = entry.Name,
+                        FolderId = entry.FolderId,
+                        Protocol = entry.Protocol,
+                        Host = entry.Host,
+                        Port = entry.Port,
+                        Username = prompt.EnteredUsername,
+                        Domain = entry.Domain,
+                        SshVersion = entry.SshVersion,
+                        AccentColor = entry.AccentColor,
+                        Notes = entry.Notes,
+                        RdpSmartSizing = entry.RdpSmartSizing,
+                        RdpRedirectClipboard = entry.RdpRedirectClipboard,
+                        RdpIgnoreCertWarnings = entry.RdpIgnoreCertWarnings
+                    };
+                }
+            }
+            finally
+            {
+                _guakeController.SetSuppressBlurHide(false);
+            }
         }
 
         System.Windows.Controls.UserControl view;
         SessionTabItem? tabRef = null;
 
-        if (entry.Protocol == ConnectionProtocol.Ssh)
+        if (sessionEntry.Protocol == ConnectionProtocol.Ssh)
         {
-            var sshCtrl = new SshTerminalControl(entry, password, _settings, warning);
+            var sshCtrl = new SshTerminalControl(sessionEntry, password, _settings, warning);
             sshCtrl.StateChanged += (state, msg) =>
             {
                 if (tabRef != null)
@@ -287,11 +338,11 @@ public partial class MainWindow : Window
                 }
             };
             view = sshCtrl;
-            tabRef = new SessionTabItem(entry, view, sshCtrl.Dispose);
+            tabRef = new SessionTabItem(sessionEntry, view, sshCtrl.Dispose);
         }
-        else if (entry.Protocol == ConnectionProtocol.Cmd)
+        else if (sessionEntry.Protocol == ConnectionProtocol.Cmd)
         {
-            var cmdCtrl = new CmdTerminalControl(entry, _settings);
+            var cmdCtrl = new CmdTerminalControl(sessionEntry, _settings);
             cmdCtrl.StateChanged += (state, msg) =>
             {
                 if (tabRef != null)
@@ -301,11 +352,11 @@ public partial class MainWindow : Window
                 }
             };
             view = cmdCtrl;
-            tabRef = new SessionTabItem(entry, view, cmdCtrl.Dispose);
+            tabRef = new SessionTabItem(sessionEntry, view, cmdCtrl.Dispose);
         }
         else
         {
-            var rdpCtrl = new RdpSessionControl(entry, password, warning);
+            var rdpCtrl = new RdpSessionControl(sessionEntry, password, warning);
             rdpCtrl.StateChanged += (state, msg) =>
             {
                 if (tabRef != null)
@@ -315,7 +366,7 @@ public partial class MainWindow : Window
                 }
             };
             view = rdpCtrl;
-            tabRef = new SessionTabItem(entry, view, rdpCtrl.Dispose);
+            tabRef = new SessionTabItem(sessionEntry, view, rdpCtrl.Dispose);
         }
 
         // Track stats only for saved workspace connections

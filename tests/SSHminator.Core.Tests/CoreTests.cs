@@ -25,6 +25,12 @@ public sealed class CoreTests
 
         var valid = new ConnectionEntry { Name = "Web01", Host = "10.0.0.1", Port = 2222, Username = "admin" };
         Assert.True(ConnectionValidator.ValidateConnection(valid).IsValid);
+
+        var emptyCredsSsh = new ConnectionEntry { Name = "PromptSSH", Host = "10.0.0.5", Port = 22, Username = "" };
+        Assert.True(ConnectionValidator.ValidateConnection(emptyCredsSsh).IsValid);
+
+        var emptyCredsRdp = new ConnectionEntry { Name = "PromptRDP", Protocol = ConnectionProtocol.Rdp, Host = "10.0.0.6", Port = 3389, Username = "" };
+        Assert.True(ConnectionValidator.ValidateConnection(emptyCredsRdp).IsValid);
     }
 
     [Fact]

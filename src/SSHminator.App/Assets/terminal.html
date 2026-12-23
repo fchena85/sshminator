@@ -96,16 +96,34 @@
         resizeTimer = setTimeout(sendResize, 60);
       });
 
-      // Right-click copies selection or pastes from clipboard
-      document.getElementById('terminal').addEventListener('contextmenu', function (e) {
-        e.preventDefault();
+      // Auto-copy selected text (PuTTY / RedHat Linux X11 style)
+      let copyTimer = null;
+      function copyCurrentSelection() {
         if (term.hasSelection()) {
           const text = term.getSelection();
-          post({ type: 'copy', text: text });
-          term.clearSelection();
-        } else {
-          post({ type: 'pasteRequest' });
+          if (text && text.length > 0) {
+            post({ type: 'copy', text: text });
+          }
         }
+      }
+
+      document.getElementById('terminal').addEventListener('mouseup', function (e) {
+        if (e.button === 0) {
+          setTimeout(copyCurrentSelection, 20);
+        }
+      });
+
+      term.onSelectionChange(function () {
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(copyCurrentSelection, 120);
+      });
+
+      // Right-click always pastes from clipboard
+      document.getElementById('terminal').addEventListener('contextmenu', function (e) {
+        e.preventDefault();
+        term.clearSelection();
+        post({ type: 'pasteRequest' });
+        term.focus();
       });
 
       // Ctrl+Shift+C / Ctrl+Shift+V clipboard shortcuts
