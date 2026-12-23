@@ -2,7 +2,9 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Carpeta"
-        Width="420" Height="310"
+        Width="440"
+        MinHeight="340"
+        SizeToContent="Height"
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize"
         Background="#0E1525"
@@ -11,7 +13,7 @@
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
@@ -28,12 +30,16 @@
                 <ComboBox x:Name="ParentCombo" Style="{StaticResource DarkComboBox}" DisplayMemberPath="Label" SelectedValuePath="Id" Margin="0,0,0,14" />
 
                 <TextBlock Text="COLOR DISTINTIVO" Style="{StaticResource FieldLabel}" />
-                <StackPanel x:Name="ColorPanel" Orientation="Horizontal" Margin="0,2,0,0" />
+                <StackPanel x:Name="ColorPanel" Orientation="Horizontal" Margin="0,2,0,4" />
             </StackPanel>
 
             <Grid Grid.Row="2" Margin="0,18,0,0">
-                <TextBlock x:Name="ErrorText" Foreground="#FDA4AF" FontSize="12" VerticalAlignment="Center" Visibility="Collapsed" />
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="ErrorText" Foreground="#FDA4AF" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0" Visibility="Collapsed" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
                     <Button Content="Cancelar" Style="{StaticResource SurfaceButton}" Click="Cancel_Click" Margin="0,0,8,0" IsCancel="True" />
                     <Button Content="Guardar" Style="{StaticResource PrimaryButton}" Click="Save_Click" IsDefault="True" />
                 </StackPanel>

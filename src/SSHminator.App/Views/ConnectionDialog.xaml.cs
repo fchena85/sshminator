@@ -59,7 +59,7 @@ public partial class ConnectionDialog : Window
             Title = "Editar conexión";
             _protocol = editing.Protocol;
             NameBox.Text = editing.Name;
-            FolderCombo.SelectedValue = editing.FolderId;
+            FolderCombo.SelectedItem = choices.FirstOrDefault(c => c.Id == editing.FolderId) ?? choices[0];
             HostBox.Text = editing.Host;
             PortBox.Text = editing.Port.ToString();
             UserBox.Text = editing.Username;
@@ -89,7 +89,7 @@ public partial class ConnectionDialog : Window
             Title = "Nueva conexión";
             _protocol = initialProtocol;
             _selectedColor = initialProtocol == ConnectionProtocol.Rdp ? "#38BDF8" : "#10B981";
-            FolderCombo.SelectedValue = defaultFolderId;
+            FolderCombo.SelectedItem = choices.FirstOrDefault(c => c.Id == defaultFolderId) ?? choices[0];
             PortBox.Text = ConnectionEntry.GetDefaultPort(_protocol).ToString();
             SshVersionCombo.SelectedIndex = 0;
         }
@@ -247,7 +247,7 @@ public partial class ConnectionDialog : Window
         var entry = _editing ?? new ConnectionEntry();
 
         entry.Name = NameBox.Text.Trim();
-        entry.FolderId = FolderCombo.SelectedValue as string;
+        entry.FolderId = (FolderCombo.SelectedItem as FolderChoice)?.Id;
         entry.Protocol = _protocol;
         entry.Host = HostBox.Text.Trim();
         entry.Port = port;

@@ -45,14 +45,14 @@ public partial class FolderDialog : Window
             TitleText.Text = "Editar carpeta";
             Title = "Editar carpeta";
             NameBox.Text = editing.Name;
-            ParentCombo.SelectedValue = editing.ParentFolderId;
+            ParentCombo.SelectedItem = choices.FirstOrDefault(c => c.Id == editing.ParentFolderId) ?? choices[0];
             _selectedColor = string.IsNullOrWhiteSpace(editing.AccentColor) ? Palette[0] : editing.AccentColor;
         }
         else
         {
             TitleText.Text = "Nueva carpeta";
             Title = "Nueva carpeta";
-            ParentCombo.SelectedValue = defaultParentId;
+            ParentCombo.SelectedItem = choices.FirstOrDefault(c => c.Id == defaultParentId) ?? choices[0];
         }
 
         BuildColorSwatches();
@@ -107,7 +107,7 @@ public partial class FolderDialog : Window
             return;
         }
 
-        var parentId = ParentCombo.SelectedValue as string;
+        var parentId = (ParentCombo.SelectedItem as FolderChoice)?.Id;
         if (_editing != null)
         {
             _editing.Name = name;
