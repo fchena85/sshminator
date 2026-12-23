@@ -1,19 +1,14 @@
-# Guía de Contribución
+# Sugerencias y Recomendaciones de Mejoras
 
-¡Gracias por tu interés en contribuir al proyecto!
+¡Gracias por tu interés en **SSHminator**!
 
-## Requisitos de desarrollo
+Este repositorio se publica únicamente para **consulta y descarga**. **No se aceptan Pull Requests ni envíos de código externo.**
 
-- **.NET 8 SDK** (`8.0.x`)
-- **Windows 10 / 11 (x64)** para compilar y probar la interfaz WPF/WinForms (`SSHminator.App`).
-- Linux o Windows para compilar y ejecutar las pruebas del núcleo (`SSHminator.Core` y `SSHminator.Core.Tests`).
+## ¿Cómo podés colaborar?
 
-## Flujo recomendado
+Podés participar **únicamente** pidiendo o recomendando mejoras, nuevas funcionalidades o reportando errores a través de la pestaña **Issues**:
 
-1. Hacé un **Fork** del repositorio y creá una rama descriptiva (`feat/mi-mejora` o `fix/mi-correccion`).
-2. Ejecutá las pruebas unitarias antes de abrir un Pull Request:
-   ```bash
-   dotnet test tests/SSHminator.Core.Tests/SSHminator.Core.Tests.csproj -c Release
-   ```
-3. Si agregás lógica independiente de la UI (modelos, validadores, parsing, SFTP, SSH), ubicala en `src/SSHminator.Core` con pruebas unitarias en `tests/SSHminator.Core.Tests`.
-4. Nunca incluyas archivos de `data/`, IPs reales, contraseñas ni certificados privados en tus commits.
+- 💡 [**Sugerir o recomendar una mejora**](https://github.com/fchena85/sshminator/issues/new?template=feature_request.yml)
+- 🐞 [**Reportar un error**](https://github.com/fchena85/sshminator/issues/new?template=bug_report.yml)
+
+> **Importante:** Por tu seguridad, nunca incluyas direcciones IP reales, contraseñas, usuarios privados, archivos de `data/` ni certificados en tus mensajes o capturas.

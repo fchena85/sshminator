@@ -2,11 +2,15 @@
 
 # ⚡ SSHminator
 
-**Gestor moderno, oscuro y 100% portable de conexiones SSH, SFTP, RDP y CMD para Windows, con consola desplegable estilo Guake.**
+**Gestor moderno, oscuro y 100% portable de conexiones SSH, SFTP, RDP y Shell/CMD para Windows, Linux y macOS, con modo desplegable estilo Guake.**
 
 [![Build Portable Windows Executable](https://github.com/fchena85/sshminator/actions/workflows/build-windows.yml/badge.svg)](https://github.com/fchena85/sshminator/actions/workflows/build-windows.yml)
+[![Build Cross-Platform (Linux & macOS)](https://github.com/fchena85/sshminator/actions/workflows/build-crossplatform.yml/badge.svg)](https://github.com/fchena85/sshminator/actions/workflows/build-crossplatform.yml)
 [![CodeQL Security Scan](https://github.com/fchena85/sshminator/actions/workflows/codeql.yml/badge.svg)](https://github.com/fchena85/sshminator/actions/workflows/codeql.yml)
-![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0078D6?logo=windows&logoColor=white)
+
+![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0078D6?logo=windows&logoColor=white)
+![Linux](https://img.shields.io/badge/Linux-x64-FCC624?logo=linux&logoColor=black)
+![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon%20%26%20Intel-000000?logo=apple&logoColor=white)
 ![Runtime](https://img.shields.io/badge/.NET-8.0%20Self--Contained-512BD4?logo=dotnet&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/License-MIT-10B981.svg)](LICENSE)
 
@@ -33,60 +37,62 @@
 
 | Área | Funcionalidades |
 | :--- | :--- |
-| **🖥️ Modo Guake desplegable** | Se oculta y despliega suavemente desde el borde superior del monitor activo con un atajo global configurable (**`F12`** por defecto, `Ctrl+~`, `Ctrl+T`, etc.). Soporta ocultamiento automático al perder el foco, botón **Fijar**, altura hasta **100%**, ancho, opacidad y bandeja del sistema. |
-| **📁 Carpetas y búsqueda** | Carpetas y subcarpetas anidadas con colores distintivos, contador de equipos, ordenamiento **A → Z / Z → A** y búsqueda instantánea por nombre, IP/hostname, usuario, protocolo o carpeta. |
-| **🔐 SSH interactivo + Colores** | Terminal real basada en **xterm.js** + **SSH.NET** (sin binarios externos). Resaltado automático de sintaxis en tiempo real para equipos sin color ANSI (switches Cisco IOS, interfaces `Gi`/`Te`/`Po`, estados `connected`/`notconnect`/`disabled`, IPs y logs). |
-| **📂 SFTP en panel dividido** | Clic derecho sobre cualquier pestaña SSH → **Conectar por SFTP**: divide la vista con SSH a la izquierda y SFTP a la derecha. Permite subir/descargar con **barra y porcentaje de progreso**, editar archivos en línea (`Ctrl+S`), crear/renombrar/eliminar carpetas y abrir certificados `.pem`/`.crt`/`.cer` en el **Visor de certificados** (*General* y *Detalles*). |
-| **🪟 RDP embebido en pestañas** | Escritorio remoto nativo de Windows (`mstscax` ActiveX) directamente en pestañas, con *Smart Sizing*, portapapeles compartido, pantalla completa y apertura rápida en `mstsc.exe` cuando se requiera. |
-| **⌘ CMD con batch y 2° plano** | Consolas locales `cmd.exe` sobre **Windows ConPTY** con comandos prefijados al iniciar, botón para re-ejecutar, y opción de **ocultar la pestaña en segundo plano** (con indicador para restaurarla en cualquier momento). |
-| **🎨 Temas y fuentes** | 9 paletas incluidas (**Midnight Slate**, **Git Dark**, **Git Light**, **Tango**, **Dracula**, **One Dark**, **Monokai**, **Solarized Dark**, **Nord**) y presets de fuentes monoespaciadas (`Cascadia Code`, `Consolas`, `JetBrains Mono`, `Fira Code`, etc.) aplicados en vivo. |
-| **🔑 Credenciales flexibles** | Guardá contraseñas cifradas con **Windows DPAPI** por usuario, o dejá usuario y password vacíos para que te los solicite al momento de conectar. |
-| **🎒 100% Portable** | Ejecutable único autocontenido (`SSHminator.exe`): no requiere instalación ni tener .NET instalado. Guarda todo en `./data/` junto al ejecutable (incluye exportar/importar JSON). |
+| **🖥️ Modo Guake y bandeja** | Se oculta y despliega desde la bandeja del sistema o botón superior (**`F12`** global configurable en Windows). Soporta altura, ancho, opacidad y botón **Fijar**. |
+| **📁 Carpetas, orden y Drag & Drop** | Carpetas y subcarpetas anidadas, ordenamiento **A → Z / Z → A**, **arrastrar y soltar (Drag & Drop)** para mover carpetas o conexiones, y búsqueda instantánea. |
+| **🔐 SSH interactivo + Colores** | Basado en **SSH.NET** (sin binarios externos). Resaltado automático de sintaxis en tiempo real para equipos sin color ANSI (Cisco IOS, interfaces `Gi`/`Te`/`Po`, estados, IPs y logs). Copia automática al seleccionar texto y pegado con clic derecho. |
+| **📂 SFTP en panel dividido** | Clic derecho sobre cualquier pestaña SSH → **Conectar por SFTP**: divide la vista con SSH a la izquierda y SFTP a la derecha. Subida/descarga con **barra y porcentaje de progreso**, editor remoto (`Ctrl+S`), crear/renombrar/eliminar carpetas y visor de certificados `.pem`/`.crt`/`.cer`. |
+| **🪟 RDP multiplataforma** | **Windows**: embebido en pestañas (`mstscax` ActiveX) con *Smart Sizing* y portapapeles. **Linux**: `xfreerdp3`, `xfreerdp`, `remmina` o `rdesktop`. **macOS**: `xfreerdp` o apertura `.rdp` con *Windows App*. |
+| **⌘ CMD / Shell local en 2° plano** | **Windows**: `cmd.exe` (ConPTY) con comandos batch iniciales. **Linux/macOS**: `zsh`/`bash` interactivo con comandos iniciales. Permite **ocultar la pestaña en segundo plano** y restaurarla en cualquier momento. |
+| **🎨 Temas y fuentes** | 9 paletas incluidas (**Midnight Slate**, **Git Dark**, **Git Light**, **Tango**, **Dracula**, **One Dark**, **Monokai**, **Solarized Dark**, **Nord**) y fuentes monoespaciadas configurables en vivo. |
+| **🔑 Credenciales flexibles** | Dejá usuario y contraseña vacíos para que te los pida al conectar, o guardalos en `./data/` (cifrado DPAPI en Windows). |
+| **🎒 100% Portable** | Paquetes autocontenidos para **Windows**, **Linux** y **macOS**: no requieren tener .NET instalado. |
 
 ---
 
-## 📥 Descarga rápida (Portable Windows x64)
+## 📥 Descarga para Windows, Linux y macOS
 
-1. Abrí la pestaña [**Actions → Build Portable Windows Executable**](https://github.com/fchena85/sshminator/actions/workflows/build-windows.yml) (o la sección **Releases** cuando haya etiquetas `v*`).
-2. Entrá en la ejecución más reciente con estado verde (`✓`).
-3. Descargá **`SSHminator-win-x64-portable`** (ZIP con `SSHminator.exe`, carpeta `data/` y guía rápida) o **`SSHminator-exe`**.
-4. Descomprimí y ejecutá `SSHminator.exe`.
+Descargá la versión correspondiente a tu sistema operativo desde la sección [**Releases**](https://github.com/fchena85/sshminator/releases):
 
-> **Requisitos en Windows:** Windows 10 o Windows 11 (x64). En Windows 11 **Microsoft Edge WebView2 Runtime** viene preinstalado; en Windows 10 instalá *WebView2 Runtime (Evergreen)* si aún no lo tenés.
+| Sistema Operativo | Archivo | Cómo ejecutar |
+| :--- | :--- | :--- |
+| **Windows 10 / 11 (x64)** | `SSHminator-win-x64-portable.zip` o `SSHminator.exe` | Descomprimir y ejecutar `SSHminator.exe` *(requiere WebView2 Runtime en Windows 10)*. |
+| **Linux (x64)** | `SSHminator-linux-x64-portable.tar.gz` | `tar -xzf SSHminator-linux-x64-portable.tar.gz && chmod +x SSHminator && ./SSHminator` |
+| **macOS Apple Silicon (`arm64`)** | `SSHminator-macos-arm64-portable.tar.gz` | `tar -xzf SSHminator-macos-arm64-portable.tar.gz && xattr -dr com.apple.quarantine SSHminator.app && open SSHminator.app` |
+| **macOS Intel (`x64`)** | `SSHminator-macos-x64-portable.tar.gz` | `tar -xzf SSHminator-macos-x64-portable.tar.gz && xattr -dr com.apple.quarantine SSHminator.app && open SSHminator.app` |
 
 ---
 
 ## ⌨️ Atajos y trucos útiles
 
-- **`F12`** (configurable en **⚙ Config**): Mostrar / ocultar la consola desplegable tipo Guake.
-- **Resaltar texto en SSH/CMD**: Copia automáticamente al portapapeles de Windows (estilo PuTTY / Linux X11).
-- **Clic derecho en SSH/CMD**: Pega directamente desde el portapapeles.
+- **`F12`** *(Windows, configurable en ⚙ Config)*: Mostrar / ocultar la consola desplegable tipo Guake.
+- **Resaltar texto en SSH/CMD/Shell**: Copia automáticamente al portapapeles.
+- **Clic derecho en la terminal**: Pega directamente desde el portapapeles.
 - **Clic derecho en una pestaña**:
-  - En **SSH**: `Conectar por SFTP (panel dividido)`, `Abrir otra instancia`, `Cerrar pestaña`.
-  - En **CMD**: `Ocultar en segundo plano`, `Abrir otra instancia`, `Cerrar pestaña`.
-- **Clic derecho en una carpeta**: Crear conexión SSH, RDP, CMD o subcarpeta directamente dentro de ella.
+  - En **SSH**: `Conectar por SFTP (panel dividido)`, `Cerrar pestaña`.
+  - En **CMD / Shell**: `Ocultar en segundo plano`, `Cerrar pestaña`.
+- **Arrastrar y soltar (Drag & Drop)**: Arrastrá cualquier carpeta o conexión para moverla dentro de otra carpeta o a la raíz.
 
 ---
 
 ## 🛠️ Compilar desde el código fuente
 
-```powershell
+```bash
 # Clonar el repositorio
 git clone https://github.com/fchena85/sshminator.git
 cd sshminator
 
-# Ejecutar pruebas unitarias del núcleo (Windows o Linux)
+# Ejecutar pruebas unitarias del núcleo (Windows, Linux o macOS)
 dotnet test tests/SSHminator.Core.Tests/SSHminator.Core.Tests.csproj -c Release
 
-# Publicar ejecutable portable de Windows x64 (desde Windows)
-dotnet publish src/SSHminator.App/SSHminator.App.csproj `
-  -c Release `
-  -r win-x64 `
-  --self-contained true `
-  -p:PublishSingleFile=true `
-  -p:IncludeNativeLibrariesForSelfExtract=true `
-  -p:EnableCompressionInSingleFile=true `
-  -o publish/SSHminator-win-x64-portable
+# Windows x64 portable (desde Windows)
+dotnet publish src/SSHminator.App/SSHminator.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish/win-x64
+
+# Linux x64 portable
+dotnet publish src/SSHminator.Desktop/SSHminator.Desktop.csproj -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish/linux-x64
+
+# macOS Apple Silicon (arm64) o Intel (x64)
+dotnet publish src/SSHminator.Desktop/SSHminator.Desktop.csproj -c Release -r osx-arm64 --self-contained true -o publish/osx-arm64
+dotnet publish src/SSHminator.Desktop/SSHminator.Desktop.csproj -c Release -r osx-x64 --self-contained true -o publish/osx-x64
 ```
 
 ---
@@ -97,11 +103,17 @@ Consultá [SECURITY.md](SECURITY.md) para ver el modelo de seguridad completo y 
 
 Si al ejecutar `SSHminator.exe` recién descargado aparece **"Windows protegió su PC" (SmartScreen)**:
 - **Uso local inmediato**: hacé clic en **Más información → Ejecutar de todas formas**, o desbloquealo antes de abrirlo desde PowerShell con `Unblock-File .\SSHminator.exe`.
-- **Firma automática en CI**: el workflow [`.github/workflows/build-windows.yml`](.github/workflows/build-windows.yml) soporta firma Authenticode con `signtool.exe` (SHA-256 + timestamp) configurando los Secrets `WINDOWS_CERT_PFX_BASE64` y `WINDOWS_CERT_PASSWORD`.
+- **Firma automática en CI**: [`.github/workflows/build-windows.yml`](.github/workflows/build-windows.yml) soporta firma Authenticode (`WINDOWS_CERT_PFX_BASE64` y `WINDOWS_CERT_PASSWORD`).
 
 ---
 
-## 🤝 Contribuir y licencia
+## 💡 Sugerencias, mejoras y licencia
 
-Las contribuciones son bienvenidas — revisá [CONTRIBUTING.md](CONTRIBUTING.md).  
+Este repositorio está publicado únicamente para **lectura y descarga**. **No se aceptan Pull Requests ni envíos de código externo.**
+
+Si querés pedir o recomendar una mejora o reportar un error, podés hacerlo únicamente creando un Issue:
+- 💡 [**Pedir o recomendar una mejora**](https://github.com/fchena85/sshminator/issues/new?template=feature_request.yml)
+- 🐞 [**Reportar un error**](https://github.com/fchena85/sshminator/issues/new?template=bug_report.yml)
+
+Revisá [CONTRIBUTING.md](CONTRIBUTING.md) para más detalles.  
 Distribuido bajo licencia **MIT** ([LICENSE](LICENSE)).

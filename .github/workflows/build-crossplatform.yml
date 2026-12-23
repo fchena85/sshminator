@@ -42,7 +42,7 @@ jobs:
           path: SSHminator-linux-x64-portable.tar.gz
 
   build-macos:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     strategy:
       matrix:
         include:
