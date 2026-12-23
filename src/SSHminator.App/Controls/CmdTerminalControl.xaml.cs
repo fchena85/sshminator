@@ -18,7 +18,6 @@ public partial class CmdTerminalControl : System.Windows.Controls.UserControl, I
     private readonly ConnectionEntry _entry;
     private readonly AppSettings _settings;
     private ConPtySession? _pty;
-    private string? _tempBatchPath;
     private bool _webViewReady;
     private bool _terminalReady;
     private bool _disposed;
@@ -179,17 +178,23 @@ public partial class CmdTerminalControl : System.Windows.Controls.UserControl, I
 
         try
         {
-            string cmdLine = "cmd.exe";
-            if (!string.IsNullOrWhiteSpace(_entry.CmdStartupCommands))
-            {
-                _tempBatchPath = Path.Combine(Path.GetTempPath(), $"sshminator-cmd-{Guid.NewGuid():N}.bat");
-                var normalized = _entry.CmdStartupCommands.Replace("\r\n", "\n").Replace("\n", "\r\n");
-                File.WriteAllText(_tempBatchPath, "@echo off\r\n" + normalized + "\r\n", new UTF8Encoding(false));
-                cmdLine = $"cmd.exe /k \"\"{_tempBatchPath}\"\"";
-            }
-
             var pty = new ConPtySession();
-            pty.DataReceived += text => QueueOrWriteOutput(text);
+            int startupSent = string.IsNullOrWhiteSpace(_entry.CmdStartupCommands) ? 1 : 0;
+
+            pty.DataReceived += text =>
+            {
+                QueueOrWriteOutput(text);
+                if (startupSent == 0 && Interlocked.Exchange(ref startupSent, 1) == 0)
+                {
+                    _ = Task.Run(async () =>
+                    {
+                        await Task.Delay(120);
+                        if (!_disposed && _pty == pty)
+                            SendStartupCommands(pty);
+                    });
+                }
+            };
+
             pty.Exited += code => Dispatcher.BeginInvoke(() =>
             {
                 if (_disposed) return;
@@ -197,11 +202,11 @@ public partial class CmdTerminalControl : System.Windows.Controls.UserControl, I
                 SetState(SessionState.Disconnected, $"Finalizado (código {code})");
             });
 
-            pty.Start(cmdLine, _entry.CmdWorkingDirectory, cols, rows);
+            pty.Start("cmd.exe", _entry.CmdWorkingDirectory, cols, rows);
             _pty = pty;
             SetState(SessionState.Connected, string.IsNullOrWhiteSpace(_entry.CmdStartupCommands)
                 ? "CMD activa"
-                : "CMD activa (batch ejecutado)");
+                : "CMD activa (comandos ejecutados)");
         }
         catch (Exception ex)
         {
@@ -211,20 +216,21 @@ public partial class CmdTerminalControl : System.Windows.Controls.UserControl, I
         }
     }
 
+    private void SendStartupCommands(ConPtySession pty)
+    {
+        if (string.IsNullOrWhiteSpace(_entry.CmdStartupCommands)) return;
+        var lines = _entry.CmdStartupCommands
+            .Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries);
+        foreach (var line in lines)
+        {
+            pty.Send(line + "\r\n");
+        }
+    }
+
     private void StopCmdProcess()
     {
         var old = Interlocked.Exchange(ref _pty, null);
         try { old?.Dispose(); } catch { }
-        CleanupTempBatch();
-    }
-
-    private void CleanupTempBatch()
-    {
-        if (!string.IsNullOrEmpty(_tempBatchPath))
-        {
-            try { if (File.Exists(_tempBatchPath)) File.Delete(_tempBatchPath); } catch { }
-            _tempBatchPath = null;
-        }
     }
 
     public void FocusTerminal()

@@ -8,7 +8,10 @@ using SSHminator.Core.Services;
 
 namespace SSHminator.App.Views;
 
-public sealed record FolderChoice(string? Id, string Label);
+public sealed record FolderChoice(string? Id, string Label)
+{
+    public override string ToString() => Label;
+}
 
 public partial class FolderDialog : Window
 {
