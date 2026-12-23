@@ -57,6 +57,18 @@ dotnet publish src/SSHminator.App/SSHminator.App.csproj `
 - `tests/SSHminator.Core.Tests`: Pruebas unitarias xUnit.
 - `.github/workflows/build-windows.yml`: Pipeline de integración continua y publicación portable.
 
+## Firma digital y Windows SmartScreen
+
+Si al ejecutar `SSHminator.exe` recién descargado aparece **"Windows protegió su PC" (SmartScreen)**, es porque el binario aún no está firmado con un certificado de firma de código (*Code Signing*) confiable para tu equipo:
+
+- **Uso inmediato en tu PC**: hacé clic en **Más información → Ejecutar de todas formas**, o desbloqueá el archivo antes de ejecutarlo con clic derecho → **Propiedades → Desbloquear**, o desde PowerShell:
+  ```powershell
+  Unblock-File .\SSHminator.exe
+  ```
+- **Firma automática en GitHub Actions**: el workflow [`.github/workflows/build-windows.yml`](.github/workflows/build-windows.yml) firma automáticamente `SSHminator.exe` con `signtool.exe` (SHA-256 + timestamp) si configurás estos dos *Secrets* en **Settings → Secrets and variables → Actions**:
+  - `WINDOWS_CERT_PFX_BASE64`: certificado `.pfx` (de una CA pública, **SignPath.io**, **Certum Open Source**, o la **CA interna de Active Directory** de tu empresa) codificado en Base64 (`[Convert]::ToBase64String([IO.File]::ReadAllBytes("cert.pfx"))`).
+  - `WINDOWS_CERT_PASSWORD`: contraseña del `.pfx`.
+
 ## Nota de seguridad
 
 - **SSH-1**: está obsoleto e inseguro. `SSH.NET` y `OpenSSH` modernos negocian únicamente **SSH-2**; podés seleccionar SSH-1 en el perfil para conservarlo como referencia heredada con un aviso explícito.
