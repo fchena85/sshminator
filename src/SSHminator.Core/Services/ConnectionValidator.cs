@@ -150,6 +150,48 @@ public static class ConnectionValidator
             : folders.OrderBy(f => f.Name, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
+    public static bool MoveFolder(WorkspaceData workspace, string folderId, string? targetParentFolderId)
+    {
+        var folder = workspace.Folders.FirstOrDefault(f => f.Id == folderId);
+        if (folder == null) return false;
+
+        if (string.Equals(folder.ParentFolderId, targetParentFolderId, StringComparison.Ordinal))
+            return false;
+
+        if (WouldCreateCycle(workspace, folderId, targetParentFolderId))
+            return false;
+
+        if (targetParentFolderId != null)
+        {
+            var target = workspace.Folders.FirstOrDefault(f => f.Id == targetParentFolderId);
+            if (target == null) return false;
+            target.IsExpanded = true;
+        }
+
+        folder.ParentFolderId = targetParentFolderId;
+        return true;
+    }
+
+    public static bool MoveConnection(WorkspaceData workspace, string connectionId, string? targetFolderId)
+    {
+        var conn = workspace.Connections.FirstOrDefault(c => c.Id == connectionId);
+        if (conn == null) return false;
+
+        if (string.Equals(conn.FolderId, targetFolderId, StringComparison.Ordinal))
+            return false;
+
+        if (targetFolderId != null)
+        {
+            var target = workspace.Folders.FirstOrDefault(f => f.Id == targetFolderId);
+            if (target == null) return false;
+            target.IsExpanded = true;
+        }
+
+        conn.FolderId = targetFolderId;
+        conn.UpdatedAt = DateTimeOffset.UtcNow;
+        return true;
+    }
+
     public static string? GetSshVersionWarning(SshProtocolVersion version) =>
         version == SshProtocolVersion.Ssh1
             ? "SSH-1 es un protocolo obsoleto e inseguro. SSH.NET y OpenSSH modernos solo negocian SSH-2; este perfil quedará guardado como referencia heredada y se intentará SSH-2 si el servidor lo admite."

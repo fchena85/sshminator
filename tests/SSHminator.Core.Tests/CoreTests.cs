@@ -234,4 +234,36 @@ public sealed class CoreTests
         Assert.Equal("/", SSHminator.Core.SSH.SftpSessionService.GetParentUnixPath("/etc"));
         Assert.Equal("1.5 KB", SSHminator.Core.SSH.SftpItemInfo.FormatSize(1536));
     }
+
+    [Fact]
+    public void MoveFolderAndConnection_UpdatesParentAndPreventsCycles()
+    {
+        var ws = new WorkspaceData();
+        var rootA = new ConnectionFolder { Name = "Servidores" };
+        var child = new ConnectionFolder { Name = "Linux", ParentFolderId = rootA.Id };
+        var rootB = new ConnectionFolder { Name = "Switches" };
+        ws.Folders.AddRange(new[] { rootA, child, rootB });
+
+        var ssh = new ConnectionEntry { Name = "web01", Protocol = ConnectionProtocol.Ssh, Host = "10.0.0.1", FolderId = rootA.Id };
+        var rdp = new ConnectionEntry { Name = "dc01", Protocol = ConnectionProtocol.Rdp, Host = "10.0.0.2", FolderId = null };
+        ws.Connections.AddRange(new[] { ssh, rdp });
+
+        // Cannot move parent into its own child or itself
+        Assert.False(ConnectionValidator.MoveFolder(ws, rootA.Id, child.Id));
+        Assert.False(ConnectionValidator.MoveFolder(ws, rootA.Id, rootA.Id));
+
+        // Move folder into rootB, then back to root (null)
+        Assert.True(ConnectionValidator.MoveFolder(ws, child.Id, rootB.Id));
+        Assert.Equal(rootB.Id, child.ParentFolderId);
+        Assert.True(ConnectionValidator.MoveFolder(ws, child.Id, null));
+        Assert.Null(child.ParentFolderId);
+
+        // Move SSH and RDP connections between folders and root
+        Assert.True(ConnectionValidator.MoveConnection(ws, ssh.Id, rootB.Id));
+        Assert.Equal(rootB.Id, ssh.FolderId);
+        Assert.True(ConnectionValidator.MoveConnection(ws, rdp.Id, rootA.Id));
+        Assert.Equal(rootA.Id, rdp.FolderId);
+        Assert.True(ConnectionValidator.MoveConnection(ws, ssh.Id, null));
+        Assert.Null(ssh.FolderId);
+    }
 }

@@ -271,8 +271,13 @@
                             <TreeView x:Name="ConnectionsTree"
                                       Background="Transparent"
                                       BorderThickness="0"
+                                      AllowDrop="True"
                                       ItemContainerStyle="{StaticResource SidebarTreeItemStyle}"
                                       ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                      PreviewMouseLeftButtonDown="ConnectionsTree_PreviewMouseLeftButtonDown"
+                                      PreviewMouseMove="ConnectionsTree_PreviewMouseMove"
+                                      DragOver="ConnectionsTree_DragOver"
+                                      Drop="ConnectionsTree_Drop"
                                       SelectedItemChanged="ConnectionsTree_SelectedItemChanged" />
 
                             <StackPanel x:Name="EmptyTreeHint" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed" Margin="16">

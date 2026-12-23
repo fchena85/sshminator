@@ -60,6 +60,8 @@ public partial class MainWindow : Window
     private readonly ObservableCollection<SessionTabItem> _tabs = new();
     private SessionTabItem? _activeTab;
     private string? _selectedFolderId;
+    private System.Windows.Point _dragStartPoint;
+    private object? _draggedTreeNode;
     private bool _exiting;
 
     public MainWindow()
@@ -727,6 +729,127 @@ public partial class MainWindow : Window
             ConnectionNodeVm c => c.Entry.FolderId,
             _ => null
         };
+    }
+
+    private void ConnectionsTree_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        _dragStartPoint = e.GetPosition(null);
+        _draggedTreeNode = null;
+
+        if (!string.IsNullOrWhiteSpace(SearchBox.Text))
+            return;
+
+        if (e.OriginalSource is not DependencyObject dep)
+            return;
+
+        // Do not hijack clicks on the quick-connect button or folder expand arrow
+        if (FindAncestor<System.Windows.Controls.Primitives.ButtonBase>(dep) != null)
+            return;
+
+        var item = FindAncestor<TreeViewItem>(dep);
+        if (item != null && item.DataContext is FolderNodeVm or ConnectionNodeVm)
+            _draggedTreeNode = item.DataContext;
+    }
+
+    private void ConnectionsTree_PreviewMouseMove(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed || _draggedTreeNode == null)
+            return;
+
+        var currentPos = e.GetPosition(null);
+        var diff = _dragStartPoint - currentPos;
+
+        if (Math.Abs(diff.X) < SystemParameters.MinimumHorizontalDragDistance &&
+            Math.Abs(diff.Y) < SystemParameters.MinimumVerticalDragDistance)
+        {
+            return;
+        }
+
+        var payload = _draggedTreeNode;
+        _draggedTreeNode = null;
+
+        _guakeController.SetSuppressBlurHide(true);
+        try
+        {
+            var dataObj = new System.Windows.DataObject("SSHminatorTreeNode", payload);
+            DragDrop.DoDragDrop(ConnectionsTree, dataObj, System.Windows.DragDropEffects.Move);
+        }
+        finally
+        {
+            _guakeController.SetSuppressBlurHide(false);
+        }
+    }
+
+    private void ConnectionsTree_DragOver(object sender, System.Windows.DragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent("SSHminatorTreeNode") || !string.IsNullOrWhiteSpace(SearchBox.Text))
+        {
+            e.Effects = System.Windows.DragDropEffects.None;
+            e.Handled = true;
+            return;
+        }
+
+        var dragged = e.Data.GetData("SSHminatorTreeNode");
+        var targetFolderId = ResolveTargetFolderId(e.OriginalSource as DependencyObject);
+
+        bool canDrop = dragged switch
+        {
+            FolderNodeVm f => !string.Equals(f.Folder.ParentFolderId, targetFolderId, StringComparison.Ordinal) &&
+                              !ConnectionValidator.WouldCreateCycle(_workspace, f.Id, targetFolderId),
+            ConnectionNodeVm c => !string.Equals(c.Entry.FolderId, targetFolderId, StringComparison.Ordinal),
+            _ => false
+        };
+
+        e.Effects = canDrop ? System.Windows.DragDropEffects.Move : System.Windows.DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private void ConnectionsTree_Drop(object sender, System.Windows.DragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent("SSHminatorTreeNode") || !string.IsNullOrWhiteSpace(SearchBox.Text))
+            return;
+
+        var dragged = e.Data.GetData("SSHminatorTreeNode");
+        var targetFolderId = ResolveTargetFolderId(e.OriginalSource as DependencyObject);
+        bool changed = false;
+
+        if (dragged is FolderNodeVm f)
+        {
+            changed = ConnectionValidator.MoveFolder(_workspace, f.Id, targetFolderId);
+        }
+        else if (dragged is ConnectionNodeVm c)
+        {
+            changed = ConnectionValidator.MoveConnection(_workspace, c.Id, targetFolderId);
+        }
+
+        if (changed)
+        {
+            _store.SaveWorkspace(_workspace);
+            RebuildTree();
+        }
+        e.Handled = true;
+    }
+
+    private static string? ResolveTargetFolderId(DependencyObject? source)
+    {
+        var tvi = source == null ? null : FindAncestor<TreeViewItem>(source);
+        return tvi?.DataContext switch
+        {
+            FolderNodeVm f => f.Id,
+            ConnectionNodeVm c => c.Entry.FolderId,
+            _ => null // Empty area drops into Root
+        };
+    }
+
+    private static T? FindAncestor<T>(DependencyObject current) where T : DependencyObject
+    {
+        while (current != null)
+        {
+            if (current is T match)
+                return match;
+            current = VisualTreeHelper.GetParent(current);
+        }
+        return null;
     }
 
     private void ConnectionNode_Click(object sender, MouseButtonEventArgs e)
