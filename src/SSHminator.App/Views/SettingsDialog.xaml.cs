@@ -42,6 +42,7 @@ public partial class SettingsDialog : Window
 
         FontFamilyBox.Text = settings.TerminalFontFamily;
         FontSizeBox.Text = settings.TerminalFontSize.ToString();
+        SyntaxHighlightCheck.IsChecked = settings.EnableSshSyntaxHighlight;
         ConfirmCloseCheck.IsChecked = settings.ConfirmBeforeClosingActiveTabs;
         DpapiCheck.IsChecked = settings.ProtectPasswordsWithDpapi;
 
@@ -172,6 +173,7 @@ public partial class SettingsDialog : Window
             ? "Cascadia Code, Consolas, Courier New, monospace"
             : FontFamilyBox.Text.Trim();
         _settings.TerminalFontSize = fontSize;
+        _settings.EnableSshSyntaxHighlight = SyntaxHighlightCheck.IsChecked == true;
         _settings.ConfirmBeforeClosingActiveTabs = ConfirmCloseCheck.IsChecked == true;
         _settings.ProtectPasswordsWithDpapi = DpapiCheck.IsChecked == true;
 

@@ -119,6 +119,7 @@
                             <TextBlock Text="Familia CSS de fuente (editable)" Style="{StaticResource FieldLabel}" />
                             <TextBox x:Name="FontFamilyBox" Style="{StaticResource DarkTextBox}" Margin="0,0,0,10" />
 
+                            <CheckBox x:Name="SyntaxHighlightCheck" Content="Colorear automáticamente salidas sin color (Cisco, switches, logs, IPs)" Style="{StaticResource DarkCheckBox}" Margin="0,0,0,6" />
                             <CheckBox x:Name="ConfirmCloseCheck" Content="Pedir confirmación al cerrar pestañas conectadas" Style="{StaticResource DarkCheckBox}" />
                         </StackPanel>
                     </Border>

@@ -106,6 +106,7 @@ public sealed class AppSettings
     public string TerminalFontFamily { get; set; } = "Cascadia Code, Consolas, Courier New, monospace";
     public int TerminalScrollback { get; set; } = 5000;
     public bool ConfirmBeforeClosingActiveTabs { get; set; } = true;
+    public bool EnableSshSyntaxHighlight { get; set; } = true;
 
     // Security / portable mode
     public bool ProtectPasswordsWithDpapi { get; set; } = true;

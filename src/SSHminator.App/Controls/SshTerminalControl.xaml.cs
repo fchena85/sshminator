@@ -18,6 +18,7 @@ public partial class SshTerminalControl : System.Windows.Controls.UserControl, I
     private readonly string _password;
     private readonly AppSettings _settings;
     private readonly SshSession _session = new();
+    private bool _syntaxHighlight;
     private bool _webViewReady;
     private bool _terminalReady;
     private bool _disposed;
@@ -33,10 +34,12 @@ public partial class SshTerminalControl : System.Windows.Controls.UserControl, I
         _entry = entry;
         _password = password;
         _settings = settings;
+        _syntaxHighlight = settings.EnableSshSyntaxHighlight;
 
         ProtocolBadge.Text = entry.SshVersion == SshProtocolVersion.Ssh1 ? "SSH-1" : "SSH-2";
         EndpointText.Text = $"{entry.Username}@{entry.Host}:{entry.Port}";
         StatusLabel.Text = "Inicializando terminal...";
+        UpdateSyntaxHighlightButton();
 
         if (!string.IsNullOrEmpty(warningBanner))
         {
@@ -196,8 +199,26 @@ public partial class SshTerminalControl : System.Windows.Controls.UserControl, I
         _settings.TerminalFontSize = settings.TerminalFontSize;
         _settings.TerminalFontFamily = settings.TerminalFontFamily;
         _settings.TerminalScrollback = settings.TerminalScrollback;
+        _settings.EnableSshSyntaxHighlight = settings.EnableSshSyntaxHighlight;
+        _syntaxHighlight = settings.EnableSshSyntaxHighlight;
+        UpdateSyntaxHighlightButton();
         if (_terminalReady)
             SendConfig();
+    }
+
+    private void UpdateSyntaxHighlightButton()
+    {
+        SyntaxHighlightBtn.Content = _syntaxHighlight ? "Colores: ON" : "Colores: OFF";
+        SyntaxHighlightBtn.Foreground = _syntaxHighlight
+            ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(52, 211, 153))
+            : new SolidColorBrush(System.Windows.Media.Color.FromRgb(143, 161, 189));
+    }
+
+    private void ToggleSyntaxHighlight_Click(object sender, RoutedEventArgs e)
+    {
+        _syntaxHighlight = !_syntaxHighlight;
+        UpdateSyntaxHighlightButton();
+        FocusTerminal();
     }
 
     private void SendConfig()
@@ -215,7 +236,8 @@ public partial class SshTerminalControl : System.Windows.Controls.UserControl, I
 
     private void OnSshDataReceived(string text)
     {
-        QueueOrWriteOutput(text);
+        var output = _syntaxHighlight ? AnsiSyntaxHighlighter.HighlightIfPlain(text) : text;
+        QueueOrWriteOutput(output);
     }
 
     private void QueueOrWriteOutput(string text)
