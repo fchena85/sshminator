@@ -6,7 +6,8 @@ namespace SSHminator.Core.Models;
 public enum ConnectionProtocol
 {
     Ssh,
-    Rdp
+    Rdp,
+    Cmd
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter))]
@@ -47,6 +48,10 @@ public sealed class ConnectionEntry
     public string AccentColor { get; set; } = "#34D399";
     public string? Notes { get; set; }
 
+    // CMD local shell settings
+    public string? CmdWorkingDirectory { get; set; }
+    public string? CmdStartupCommands { get; set; }
+
     // RDP convenience settings
     public bool RdpSmartSizing { get; set; } = true;
     public bool RdpRedirectClipboard { get; set; } = true;
@@ -58,8 +63,12 @@ public sealed class ConnectionEntry
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
 
-    public static int GetDefaultPort(ConnectionProtocol protocol) =>
-        protocol == ConnectionProtocol.Ssh ? 22 : 3389;
+    public static int GetDefaultPort(ConnectionProtocol protocol) => protocol switch
+    {
+        ConnectionProtocol.Ssh => 22,
+        ConnectionProtocol.Rdp => 3389,
+        _ => 0
+    };
 }
 
 public sealed class WorkspaceData
@@ -92,6 +101,7 @@ public sealed class AppSettings
     public FolderSortDirection FolderSortDirection { get; set; } = FolderSortDirection.NameAsc;
 
     // Terminal / RDP defaults
+    public string TerminalThemeId { get; set; } = "midnight-slate";
     public int TerminalFontSize { get; set; } = 14;
     public string TerminalFontFamily { get; set; } = "Cascadia Code, Consolas, Courier New, monospace";
     public int TerminalScrollback { get; set; } = 5000;

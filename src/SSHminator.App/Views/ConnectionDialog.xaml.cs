@@ -65,6 +65,8 @@ public partial class ConnectionDialog : Window
             UserBox.Text = editing.Username;
             DomainBox.Text = editing.Domain ?? string.Empty;
             NotesBox.Text = editing.Notes ?? string.Empty;
+            CmdDirBox.Text = editing.CmdWorkingDirectory ?? string.Empty;
+            CmdBatchBox.Text = editing.CmdStartupCommands ?? string.Empty;
             SmartSizingCheck.IsChecked = editing.RdpSmartSizing;
             ClipboardCheck.IsChecked = editing.RdpRedirectClipboard;
             IgnoreCertCheck.IsChecked = editing.RdpIgnoreCertWarnings;
@@ -88,7 +90,12 @@ public partial class ConnectionDialog : Window
             TitleText.Text = "Nueva conexión";
             Title = "Nueva conexión";
             _protocol = initialProtocol;
-            _selectedColor = initialProtocol == ConnectionProtocol.Rdp ? "#38BDF8" : "#10B981";
+            _selectedColor = initialProtocol switch
+            {
+                ConnectionProtocol.Rdp => "#38BDF8",
+                ConnectionProtocol.Cmd => "#F59E0B",
+                _ => "#10B981"
+            };
             FolderCombo.SelectedItem = choices.FirstOrDefault(c => c.Id == defaultFolderId) ?? choices[0];
             PortBox.Text = ConnectionEntry.GetDefaultPort(_protocol).ToString();
             SshVersionCombo.SelectedIndex = 0;
@@ -103,7 +110,7 @@ public partial class ConnectionDialog : Window
     {
         if (_protocol == ConnectionProtocol.Ssh) return;
         _protocol = ConnectionProtocol.Ssh;
-        if (!_userEditedPort || PortBox.Text == "3389")
+        if (!_userEditedPort || PortBox.Text is "3389" or "0")
             PortBox.Text = "22";
         if (_editing == null)
             _selectedColor = "#10B981";
@@ -115,7 +122,7 @@ public partial class ConnectionDialog : Window
     {
         if (_protocol == ConnectionProtocol.Rdp) return;
         _protocol = ConnectionProtocol.Rdp;
-        if (!_userEditedPort || PortBox.Text == "22")
+        if (!_userEditedPort || PortBox.Text is "22" or "0")
             PortBox.Text = "3389";
         if (_editing == null)
             _selectedColor = "#38BDF8";
@@ -123,28 +130,53 @@ public partial class ConnectionDialog : Window
         BuildColorSwatches();
     }
 
+    private void CmdToggle_Click(object sender, RoutedEventArgs e)
+    {
+        if (_protocol == ConnectionProtocol.Cmd) return;
+        _protocol = ConnectionProtocol.Cmd;
+        if (_editing == null)
+            _selectedColor = "#F59E0B";
+        ApplyProtocolUI();
+        BuildColorSwatches();
+    }
+
     private void ApplyProtocolUI()
     {
         var isSsh = _protocol == ConnectionProtocol.Ssh;
+        var isRdp = _protocol == ConnectionProtocol.Rdp;
+        var isCmd = _protocol == ConnectionProtocol.Cmd;
+
+        NetworkAuthPanel.Visibility = isCmd ? Visibility.Collapsed : Visibility.Visible;
         SshOptionsPanel.Visibility = isSsh ? Visibility.Visible : Visibility.Collapsed;
-        RdpOptionsPanel.Visibility = isSsh ? Visibility.Collapsed : Visibility.Visible;
+        RdpOptionsPanel.Visibility = isRdp ? Visibility.Visible : Visibility.Collapsed;
+        CmdOptionsPanel.Visibility = isCmd ? Visibility.Visible : Visibility.Collapsed;
+
+        var muted = new SolidColorBrush(System.Windows.Media.Color.FromRgb(143, 161, 189));
 
         SshToggleBtn.Background = isSsh
             ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(16, 185, 129))
             : System.Windows.Media.Brushes.Transparent;
         SshToggleBtn.Foreground = isSsh
             ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(5, 22, 16))
-            : new SolidColorBrush(System.Windows.Media.Color.FromRgb(143, 161, 189));
+            : muted;
 
-        RdpToggleBtn.Background = !isSsh
+        RdpToggleBtn.Background = isRdp
             ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(56, 189, 248))
             : System.Windows.Media.Brushes.Transparent;
-        RdpToggleBtn.Foreground = !isSsh
+        RdpToggleBtn.Foreground = isRdp
             ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(6, 18, 32))
-            : new SolidColorBrush(System.Windows.Media.Color.FromRgb(143, 161, 189));
+            : muted;
+
+        CmdToggleBtn.Background = isCmd
+            ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(245, 158, 11))
+            : System.Windows.Media.Brushes.Transparent;
+        CmdToggleBtn.Foreground = isCmd
+            ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(24, 16, 4))
+            : muted;
 
         SshToggleBtn.Template = CreateRoundedButtonTemplate(6);
         RdpToggleBtn.Template = CreateRoundedButtonTemplate(6);
+        CmdToggleBtn.Template = CreateRoundedButtonTemplate(6);
     }
 
     private static ControlTemplate CreateRoundedButtonTemplate(double radius)
@@ -237,7 +269,8 @@ public partial class ConnectionDialog : Window
 
     private void TryCommit()
     {
-        if (!int.TryParse(PortBox.Text.Trim(), out var port))
+        int port = 0;
+        if (_protocol != ConnectionProtocol.Cmd && !int.TryParse(PortBox.Text.Trim(), out port))
         {
             ShowError("El puerto debe ser un número entero entre 1 y 65535.");
             return;
@@ -249,14 +282,18 @@ public partial class ConnectionDialog : Window
         entry.Name = NameBox.Text.Trim();
         entry.FolderId = (FolderCombo.SelectedItem as FolderChoice)?.Id;
         entry.Protocol = _protocol;
-        entry.Host = HostBox.Text.Trim();
-        entry.Port = port;
-        entry.Username = UserBox.Text.Trim();
+        entry.Host = _protocol == ConnectionProtocol.Cmd ? "localhost" : HostBox.Text.Trim();
+        entry.Port = _protocol == ConnectionProtocol.Cmd ? 0 : port;
+        entry.Username = _protocol == ConnectionProtocol.Cmd ? Environment.UserName : UserBox.Text.Trim();
         entry.Domain = string.IsNullOrWhiteSpace(DomainBox.Text) ? null : DomainBox.Text.Trim();
-        entry.ProtectedPassword = string.IsNullOrEmpty(password) ? null : _protector.Protect(password);
+        entry.ProtectedPassword = _protocol == ConnectionProtocol.Cmd || string.IsNullOrEmpty(password)
+            ? null
+            : _protector.Protect(password);
         entry.SshVersion = SshVersionCombo.SelectedIndex == 1 ? SshProtocolVersion.Ssh1 : SshProtocolVersion.Ssh2;
         entry.AccentColor = _selectedColor;
         entry.Notes = string.IsNullOrWhiteSpace(NotesBox.Text) ? null : NotesBox.Text.Trim();
+        entry.CmdWorkingDirectory = string.IsNullOrWhiteSpace(CmdDirBox.Text) ? null : CmdDirBox.Text.Trim();
+        entry.CmdStartupCommands = string.IsNullOrWhiteSpace(CmdBatchBox.Text) ? null : CmdBatchBox.Text;
         entry.RdpSmartSizing = SmartSizingCheck.IsChecked == true;
         entry.RdpRedirectClipboard = ClipboardCheck.IsChecked == true;
         entry.RdpIgnoreCertWarnings = IgnoreCertCheck.IsChecked == true;

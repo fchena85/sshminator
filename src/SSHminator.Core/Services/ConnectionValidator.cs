@@ -20,6 +20,9 @@ public static class ConnectionValidator
         if (string.IsNullOrWhiteSpace(entry.Name))
             return (false, "Ingresá un nombre para identificar la conexión.");
 
+        if (entry.Protocol == ConnectionProtocol.Cmd)
+            return (true, null);
+
         if (string.IsNullOrWhiteSpace(entry.Host))
             return (false, "Ingresá una dirección IP o hostname.");
 

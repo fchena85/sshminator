@@ -153,6 +153,13 @@
               if (msg.fontSize) term.options.fontSize = msg.fontSize;
               if (msg.fontFamily) term.options.fontFamily = msg.fontFamily;
               if (msg.scrollback) term.options.scrollback = msg.scrollback;
+              if (msg.theme) {
+                term.options.theme = msg.theme;
+                if (msg.theme.background) {
+                  document.documentElement.style.background = msg.theme.background;
+                  document.body.style.background = msg.theme.background;
+                }
+              }
               sendResize();
               break;
           }

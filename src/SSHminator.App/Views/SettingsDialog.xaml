@@ -83,22 +83,42 @@
                     <!-- Terminal Card -->
                     <Border Background="#131C2F" BorderBrush="#22304A" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,12">
                         <StackPanel>
-                            <TextBlock Text="TERMINAL SSH" FontSize="11" FontWeight="Bold" Foreground="#10B981" Margin="0,0,0,10" />
+                            <TextBlock Text="TERMINAL SSH Y CMD (TEMAS Y FUENTES)" FontSize="11" FontWeight="Bold" Foreground="#10B981" Margin="0,0,0,10" />
+
+                            <TextBlock Text="Tema de colores" Style="{StaticResource FieldLabel}" />
+                            <ComboBox x:Name="ThemeCombo" Style="{StaticResource DarkComboBox}" Margin="0,0,0,10">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border Width="14" Height="14" CornerRadius="3" BorderBrush="#475569" BorderThickness="1"
+                                                    Background="{Binding Background, Converter={StaticResource HexToBrush}}" Margin="0,0,6,0" />
+                                            <Border Width="8" Height="14" CornerRadius="2"
+                                                    Background="{Binding Cursor, Converter={StaticResource HexToBrush}}" Margin="0,0,8,0" />
+                                            <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+
                             <Grid Margin="0,0,0,8">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="12" />
-                                    <ColumnDefinition Width="120" />
+                                    <ColumnDefinition Width="96" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel>
-                                    <TextBlock Text="Fuente monoespaciada" Style="{StaticResource FieldLabel}" />
-                                    <TextBox x:Name="FontFamilyBox" Style="{StaticResource DarkTextBox}" />
+                                    <TextBlock Text="Preset de fuente" Style="{StaticResource FieldLabel}" />
+                                    <ComboBox x:Name="FontPresetCombo" Style="{StaticResource DarkComboBox}" SelectionChanged="FontPresetCombo_Changed" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="2">
                                     <TextBlock Text="Tamaño (px)" Style="{StaticResource FieldLabel}" />
                                     <TextBox x:Name="FontSizeBox" Style="{StaticResource DarkTextBox}" />
                                 </StackPanel>
                             </Grid>
+
+                            <TextBlock Text="Familia CSS de fuente (editable)" Style="{StaticResource FieldLabel}" />
+                            <TextBox x:Name="FontFamilyBox" Style="{StaticResource DarkTextBox}" Margin="0,0,0,10" />
+
                             <CheckBox x:Name="ConfirmCloseCheck" Content="Pedir confirmación al cerrar pestañas conectadas" Style="{StaticResource DarkCheckBox}" />
                         </StackPanel>
                     </Border>

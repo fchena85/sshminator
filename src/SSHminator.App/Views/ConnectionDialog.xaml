@@ -31,9 +31,11 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <Button x:Name="SshToggleBtn" Content="SSH  (Consola)" Click="SshToggle_Click" Padding="10,7" FontWeight="SemiBold" BorderThickness="0" Cursor="Hand" />
-                            <Button x:Name="RdpToggleBtn" Grid.Column="1" Content="RDP  (Escritorio Remoto)" Click="RdpToggle_Click" Padding="10,7" FontWeight="SemiBold" BorderThickness="0" Cursor="Hand" />
+                            <Button x:Name="SshToggleBtn" Content="SSH (Consola)" Click="SshToggle_Click" Padding="8,7" FontWeight="SemiBold" BorderThickness="0" Cursor="Hand" />
+                            <Button x:Name="RdpToggleBtn" Grid.Column="1" Content="RDP (Remoto)" Click="RdpToggle_Click" Padding="8,7" FontWeight="SemiBold" BorderThickness="0" Cursor="Hand" />
+                            <Button x:Name="CmdToggleBtn" Grid.Column="2" Content="CMD (Batch)" Click="CmdToggle_Click" Padding="8,7" FontWeight="SemiBold" BorderThickness="0" Cursor="Hand" />
                         </Grid>
                     </Border>
 
@@ -54,52 +56,55 @@
                         </StackPanel>
                     </Grid>
 
-                    <!-- Host & Port -->
-                    <Grid Margin="0,0,0,12">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="12" />
-                            <ColumnDefinition Width="110" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel>
-                            <TextBlock Text="IP O HOSTNAME" Style="{StaticResource FieldLabel}" />
-                            <TextBox x:Name="HostBox" Style="{StaticResource DarkTextBox}" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="2">
-                            <TextBlock Text="PUERTO" Style="{StaticResource FieldLabel}" />
-                            <TextBox x:Name="PortBox" Style="{StaticResource DarkTextBox}" Text="22" />
-                        </StackPanel>
-                    </Grid>
+                    <!-- Network & Credentials (SSH / RDP only) -->
+                    <StackPanel x:Name="NetworkAuthPanel">
+                        <!-- Host & Port -->
+                        <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="110" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="IP O HOSTNAME" Style="{StaticResource FieldLabel}" />
+                                <TextBox x:Name="HostBox" Style="{StaticResource DarkTextBox}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="PUERTO" Style="{StaticResource FieldLabel}" />
+                                <TextBox x:Name="PortBox" Style="{StaticResource DarkTextBox}" Text="22" />
+                            </StackPanel>
+                        </Grid>
 
-                    <!-- Username & Password -->
-                    <Grid Margin="0,0,0,12">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="12" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel>
-                            <TextBlock Text="USUARIO" Style="{StaticResource FieldLabel}" />
-                            <TextBox x:Name="UserBox" Style="{StaticResource DarkTextBox}" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="2">
-                            <TextBlock Text="PASSWORD" Style="{StaticResource FieldLabel}" />
-                            <Grid>
-                                <PasswordBox x:Name="PassBox" Style="{StaticResource DarkPasswordBox}" Padding="10,7,36,7" />
-                                <TextBox x:Name="PassVisibleBox" Style="{StaticResource DarkTextBox}" Padding="10,7,36,7" Visibility="Collapsed" />
-                                <Button x:Name="TogglePassBtn"
-                                        Content="👁"
-                                        Width="30" Height="28"
-                                        HorizontalAlignment="Right"
-                                        VerticalAlignment="Center"
-                                        Margin="0,0,3,0"
-                                        Style="{StaticResource GhostButton}"
-                                        Padding="0"
-                                        Click="TogglePassword_Click"
-                                        ToolTip="Mostrar / ocultar contraseña" />
-                            </Grid>
-                        </StackPanel>
-                    </Grid>
+                        <!-- Username & Password -->
+                        <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="USUARIO" Style="{StaticResource FieldLabel}" />
+                                <TextBox x:Name="UserBox" Style="{StaticResource DarkTextBox}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="PASSWORD" Style="{StaticResource FieldLabel}" />
+                                <Grid>
+                                    <PasswordBox x:Name="PassBox" Style="{StaticResource DarkPasswordBox}" Padding="10,6,36,6" />
+                                    <TextBox x:Name="PassVisibleBox" Style="{StaticResource DarkTextBox}" Padding="10,6,36,6" Visibility="Collapsed" />
+                                    <Button x:Name="TogglePassBtn"
+                                            Content="👁"
+                                            Width="30" Height="28"
+                                            HorizontalAlignment="Right"
+                                            VerticalAlignment="Center"
+                                            Margin="0,0,3,0"
+                                            Style="{StaticResource GhostButton}"
+                                            Padding="0"
+                                            Click="TogglePassword_Click"
+                                            ToolTip="Mostrar / ocultar contraseña" />
+                                </Grid>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
 
                     <!-- SSH Specific Section -->
                     <StackPanel x:Name="SshOptionsPanel" Margin="0,0,0,12">
@@ -128,6 +133,24 @@
                         <CheckBox x:Name="SmartSizingCheck" Content="Ajustar pantalla automáticamente al tamaño de la pestaña" Style="{StaticResource DarkCheckBox}" IsChecked="True" Margin="0,0,0,6" />
                         <CheckBox x:Name="ClipboardCheck" Content="Compartir portapapeles con el equipo remoto" Style="{StaticResource DarkCheckBox}" IsChecked="True" Margin="0,0,0,6" />
                         <CheckBox x:Name="IgnoreCertCheck" Content="Conectar sin bloquear por certificados autofirmados" Style="{StaticResource DarkCheckBox}" IsChecked="True" />
+                    </StackPanel>
+
+                    <!-- CMD Specific Section -->
+                    <StackPanel x:Name="CmdOptionsPanel" Visibility="Collapsed" Margin="0,0,0,12">
+                        <TextBlock Text="DIRECTORIO INICIAL (OPCIONAL)" Style="{StaticResource FieldLabel}" />
+                        <TextBox x:Name="CmdDirBox" Style="{StaticResource DarkTextBox}" Margin="0,0,0,10" ToolTip="Ej: C:\Proyectos" />
+                        <TextBlock Text="COMANDOS BATCH PREFIJADOS (SE EJECUTAN AL ABRIR CMD)" Style="{StaticResource FieldLabel}" />
+                        <TextBox x:Name="CmdBatchBox"
+                                 Style="{StaticResource DarkTextBox}"
+                                 Height="104"
+                                 FontFamily="Cascadia Code, Consolas, monospace"
+                                 FontSize="12.5"
+                                 TextWrapping="NoWrap"
+                                 AcceptsReturn="True"
+                                 VerticalScrollBarVisibility="Auto"
+                                 HorizontalScrollBarVisibility="Auto"
+                                 VerticalContentAlignment="Top"
+                                 ToolTip="Escribí comandos batch línea por línea, ej:&#10;cd /d C:\app&#10;git status" />
                     </StackPanel>
 
                     <!-- Notes -->

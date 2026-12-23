@@ -45,8 +45,12 @@ public sealed class BoolToVisibilityConverter : IValueConverter
 
 public sealed class ProtocolBadgeTextConverter : IValueConverter
 {
-    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
-        => value is ConnectionProtocol p && p == ConnectionProtocol.Rdp ? "RDP" : "SSH";
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) => value switch
+    {
+        ConnectionProtocol.Rdp => "RDP",
+        ConnectionProtocol.Cmd => "CMD",
+        _ => "SSH"
+    };
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
         => throw new NotSupportedException();
@@ -56,6 +60,7 @@ public sealed class ProtocolBadgeBrushConverter : IValueConverter
 {
     private static readonly SolidColorBrush SshBrush = CreateFrozen(16, 185, 129);  // Emerald
     private static readonly SolidColorBrush RdpBrush = CreateFrozen(56, 189, 248);  // Sky Cyan
+    private static readonly SolidColorBrush CmdBrush = CreateFrozen(251, 191, 36);  // Amber
 
     private static SolidColorBrush CreateFrozen(byte r, byte g, byte b)
     {
@@ -64,8 +69,12 @@ public sealed class ProtocolBadgeBrushConverter : IValueConverter
         return br;
     }
 
-    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
-        => value is ConnectionProtocol p && p == ConnectionProtocol.Rdp ? RdpBrush : SshBrush;
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) => value switch
+    {
+        ConnectionProtocol.Rdp => RdpBrush,
+        ConnectionProtocol.Cmd => CmdBrush,
+        _ => SshBrush
+    };
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
         => throw new NotSupportedException();
@@ -75,6 +84,7 @@ public sealed class ProtocolBadgeBgConverter : IValueConverter
 {
     private static readonly SolidColorBrush SshBg = CreateFrozen(38, 16, 185, 129);
     private static readonly SolidColorBrush RdpBg = CreateFrozen(38, 56, 189, 248);
+    private static readonly SolidColorBrush CmdBg = CreateFrozen(38, 245, 158, 11);
 
     private static SolidColorBrush CreateFrozen(byte a, byte r, byte g, byte b)
     {
@@ -83,8 +93,12 @@ public sealed class ProtocolBadgeBgConverter : IValueConverter
         return br;
     }
 
-    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
-        => value is ConnectionProtocol p && p == ConnectionProtocol.Rdp ? RdpBg : SshBg;
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) => value switch
+    {
+        ConnectionProtocol.Rdp => RdpBg,
+        ConnectionProtocol.Cmd => CmdBg,
+        _ => SshBg
+    };
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
         => throw new NotSupportedException();

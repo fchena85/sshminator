@@ -36,7 +36,11 @@ public sealed class ConnectionNodeVm
     public string Id => Entry.Id;
     public string Name => Entry.Name;
     public ConnectionProtocol Protocol => Entry.Protocol;
-    public string Endpoint => $"{Entry.Username}@{Entry.Host}:{Entry.Port}";
+    public string Endpoint => Entry.Protocol == ConnectionProtocol.Cmd
+        ? (!string.IsNullOrWhiteSpace(Entry.CmdWorkingDirectory)
+            ? Entry.CmdWorkingDirectory
+            : string.IsNullOrWhiteSpace(Entry.CmdStartupCommands) ? "cmd.exe (Local)" : "cmd.exe (Batch)")
+        : $"{Entry.Username}@{Entry.Host}:{Entry.Port}";
 
     public ConnectionNodeVm(ConnectionEntry entry) => Entry = entry;
 }
@@ -285,6 +289,20 @@ public partial class MainWindow : Window
             view = sshCtrl;
             tabRef = new SessionTabItem(entry, view, sshCtrl.Dispose);
         }
+        else if (entry.Protocol == ConnectionProtocol.Cmd)
+        {
+            var cmdCtrl = new CmdTerminalControl(entry, _settings);
+            cmdCtrl.StateChanged += (state, msg) =>
+            {
+                if (tabRef != null)
+                {
+                    tabRef.State = state;
+                    tabRef.StatusText = msg ?? state.ToString();
+                }
+            };
+            view = cmdCtrl;
+            tabRef = new SessionTabItem(entry, view, cmdCtrl.Dispose);
+        }
         else
         {
             var rdpCtrl = new RdpSessionControl(entry, password, warning);
@@ -300,10 +318,13 @@ public partial class MainWindow : Window
             tabRef = new SessionTabItem(entry, view, rdpCtrl.Dispose);
         }
 
-        // Track stats
-        entry.ConnectCount++;
-        entry.LastConnectedAt = DateTimeOffset.UtcNow;
-        _store.SaveWorkspace(_workspace);
+        // Track stats only for saved workspace connections
+        if (_workspace.Connections.Contains(entry))
+        {
+            entry.ConnectCount++;
+            entry.LastConnectedAt = DateTimeOffset.UtcNow;
+            _store.SaveWorkspace(_workspace);
+        }
 
         _tabs.Add(tabRef);
         SessionHostGrid.Children.Add(view);
@@ -333,6 +354,8 @@ public partial class MainWindow : Window
             SessionHostGrid.Visibility = Visibility.Visible;
             if (tab.View is SshTerminalControl ssh)
                 Dispatcher.BeginInvoke(ssh.FocusTerminal);
+            else if (tab.View is CmdTerminalControl cmd)
+                Dispatcher.BeginInvoke(cmd.FocusTerminal);
         }
 
         UpdateTabSelectionVisuals();
@@ -496,6 +519,8 @@ public partial class MainWindow : Window
                 {
                     if (tab.View is SshTerminalControl ssh)
                         ssh.ApplySettings(_settings);
+                    else if (tab.View is CmdTerminalControl cmd)
+                        cmd.ApplySettings(_settings);
                 }
             }
         }
@@ -616,6 +641,17 @@ public partial class MainWindow : Window
         OpenNewConnectionDialog(ConnectionProtocol.Ssh, _selectedFolderId);
     private void NewRdp_Click(object sender, RoutedEventArgs e) =>
         OpenNewConnectionDialog(ConnectionProtocol.Rdp, _selectedFolderId);
+    private void NewCmd_Click(object sender, RoutedEventArgs e) =>
+        OpenNewConnectionDialog(ConnectionProtocol.Cmd, _selectedFolderId);
+    private void QuickCmd_Click(object sender, RoutedEventArgs e) =>
+        OpenConnection(new ConnectionEntry
+        {
+            Name = "CMD Local",
+            Protocol = ConnectionProtocol.Cmd,
+            Host = "localhost",
+            Port = 0,
+            Username = Environment.UserName
+        }, forceNewInstance: true);
     private void NewFolder_Click(object sender, RoutedEventArgs e) =>
         OpenNewFolderDialog(_selectedFolderId);
 
@@ -697,6 +733,12 @@ public partial class MainWindow : Window
             OpenNewConnectionDialog(ConnectionProtocol.Rdp, f.Id);
     }
 
+    private void CtxNewCmdInFolder_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { Tag: FolderNodeVm f })
+            OpenNewConnectionDialog(ConnectionProtocol.Cmd, f.Id);
+    }
+
     private void CtxNewSubfolder_Click(object sender, RoutedEventArgs e)
     {
         if (sender is MenuItem { Tag: FolderNodeVm f })
@@ -751,6 +793,8 @@ public partial class MainWindow : Window
                 SshVersion = src.SshVersion,
                 AccentColor = src.AccentColor,
                 Notes = src.Notes,
+                CmdWorkingDirectory = src.CmdWorkingDirectory,
+                CmdStartupCommands = src.CmdStartupCommands,
                 RdpSmartSizing = src.RdpSmartSizing,
                 RdpRedirectClipboard = src.RdpRedirectClipboard,
                 RdpIgnoreCertWarnings = src.RdpIgnoreCertWarnings,

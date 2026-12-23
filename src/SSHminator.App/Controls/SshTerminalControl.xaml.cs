@@ -192,6 +192,7 @@ public partial class SshTerminalControl : System.Windows.Controls.UserControl, I
 
     public void ApplySettings(AppSettings settings)
     {
+        _settings.TerminalThemeId = settings.TerminalThemeId;
         _settings.TerminalFontSize = settings.TerminalFontSize;
         _settings.TerminalFontFamily = settings.TerminalFontFamily;
         _settings.TerminalScrollback = settings.TerminalScrollback;
@@ -201,12 +202,14 @@ public partial class SshTerminalControl : System.Windows.Controls.UserControl, I
 
     private void SendConfig()
     {
+        var theme = TerminalThemes.Resolve(_settings.TerminalThemeId);
         PostToWeb(new
         {
             type = "config",
             fontSize = _settings.TerminalFontSize,
             fontFamily = _settings.TerminalFontFamily,
-            scrollback = _settings.TerminalScrollback
+            scrollback = _settings.TerminalScrollback,
+            theme
         });
     }
 
@@ -252,7 +255,10 @@ public partial class SshTerminalControl : System.Windows.Controls.UserControl, I
         {
             if (!_disposed && TerminalWebView.CoreWebView2 != null)
             {
-                var json = JsonSerializer.Serialize(payload);
+                var json = JsonSerializer.Serialize(payload, new JsonSerializerOptions
+                {
+                    PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+                });
                 TerminalWebView.CoreWebView2.PostWebMessageAsString(json);
             }
         }

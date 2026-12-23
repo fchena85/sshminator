@@ -92,6 +92,7 @@
                     <ContextMenu>
                         <MenuItem Header="Nueva conexión SSH aquí" Click="CtxNewSshInFolder_Click" Tag="{Binding}" />
                         <MenuItem Header="Nueva conexión RDP aquí" Click="CtxNewRdpInFolder_Click" Tag="{Binding}" />
+                        <MenuItem Header="Nueva consola CMD aquí" Click="CtxNewCmdInFolder_Click" Tag="{Binding}" />
                         <MenuItem Header="Nueva subcarpeta" Click="CtxNewSubfolder_Click" Tag="{Binding}" />
                         <Separator />
                         <MenuItem Header="Editar carpeta" Click="CtxEditFolder_Click" Tag="{Binding}" />
@@ -391,6 +392,8 @@
                                 <WrapPanel Margin="0,0,0,24">
                                     <Button Content="+ Nueva conexión SSH" Style="{StaticResource PrimaryButton}" Click="NewSsh_Click" Margin="0,0,10,8" />
                                     <Button Content="+ Nueva conexión RDP" Style="{StaticResource SurfaceButton}" Click="NewRdp_Click" Margin="0,0,10,8" />
+                                    <Button Content="+ Nueva consola CMD" Style="{StaticResource SurfaceButton}" Click="NewCmd_Click" Margin="0,0,10,8" />
+                                    <Button Content="▶ CMD rápida" Style="{StaticResource SurfaceButton}" Foreground="#FBBF24" Click="QuickCmd_Click" Margin="0,0,10,8" />
                                     <Button Content="+ Nueva carpeta" Style="{StaticResource SurfaceButton}" Click="NewFolder_Click" Margin="0,0,10,8" />
                                 </WrapPanel>
 

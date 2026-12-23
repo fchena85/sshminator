@@ -31,6 +31,15 @@ public partial class SettingsDialog : Window
         HeightSlider.Value = Math.Round(settings.WindowHeightPercent * 100);
         WidthSlider.Value = Math.Round(settings.WindowWidthPercent * 100);
         OpacitySlider.Value = Math.Round(settings.WindowOpacity * 100);
+
+        ThemeCombo.ItemsSource = TerminalThemes.Presets;
+        ThemeCombo.SelectedItem = TerminalThemes.Resolve(settings.TerminalThemeId);
+
+        FontPresetCombo.ItemsSource = TerminalThemes.FontPresets;
+        var matchedFont = TerminalThemes.FontPresets.FirstOrDefault(f =>
+            string.Equals(f, settings.TerminalFontFamily, StringComparison.OrdinalIgnoreCase));
+        if (matchedFont != null) FontPresetCombo.SelectedItem = matchedFont;
+
         FontFamilyBox.Text = settings.TerminalFontFamily;
         FontSizeBox.Text = settings.TerminalFontSize.ToString();
         ConfirmCloseCheck.IsChecked = settings.ConfirmBeforeClosingActiveTabs;
@@ -39,6 +48,12 @@ public partial class SettingsDialog : Window
         var modeLabel = PortablePaths.IsPortableMode ? "(Modo Portable activo)" : "(Respaldo LocalAppData)";
         DataPathText.Text = $"{PortablePaths.DataDirectory}  {modeLabel}";
         UpdateSliderLabels();
+    }
+
+    private void FontPresetCombo_Changed(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (IsLoaded && FontPresetCombo.SelectedItem is string font)
+            FontFamilyBox.Text = font;
     }
 
     private void HotkeyBox_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
@@ -150,6 +165,9 @@ public partial class SettingsDialog : Window
         _settings.WindowHeightPercent = Math.Round(HeightSlider.Value) / 100.0;
         _settings.WindowWidthPercent = Math.Round(WidthSlider.Value) / 100.0;
         _settings.WindowOpacity = Math.Round(OpacitySlider.Value) / 100.0;
+        if (ThemeCombo.SelectedItem is TerminalThemePreset selectedTheme)
+            _settings.TerminalThemeId = selectedTheme.Id;
+
         _settings.TerminalFontFamily = string.IsNullOrWhiteSpace(FontFamilyBox.Text)
             ? "Cascadia Code, Consolas, Courier New, monospace"
             : FontFamilyBox.Text.Trim();

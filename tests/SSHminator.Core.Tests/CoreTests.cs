@@ -142,4 +142,29 @@ public sealed class CoreTests
         var desc = ConnectionValidator.OrderFolders(folders, FolderSortDirection.NameDesc);
         Assert.Equal(new[] { "Zeta", "Beta", "alfa" }, desc.Select(f => f.Name));
     }
+
+    [Fact]
+    public void CmdProfile_ValidatesWithoutHostAndPersistsBatchCommands()
+    {
+        var cmdEntry = new ConnectionEntry
+        {
+            Name = "Deploy Local",
+            Protocol = ConnectionProtocol.Cmd,
+            CmdWorkingDirectory = @"C:\Repos\App",
+            CmdStartupCommands = "git status\r\nnpm run build"
+        };
+
+        Assert.True(ConnectionValidator.ValidateConnection(cmdEntry).IsValid);
+        Assert.Equal(0, ConnectionEntry.GetDefaultPort(ConnectionProtocol.Cmd));
+    }
+
+    [Fact]
+    public void TerminalThemes_ResolvesPresetsAndFallsBack()
+    {
+        Assert.Equal("#0D1117", TerminalThemes.Resolve("git-dark").Background);
+        Assert.Equal("#FFFFFF", TerminalThemes.Resolve("git-light").Background);
+        Assert.True(TerminalThemes.Resolve("git-light").IsLight);
+        Assert.Equal("#2E3436", TerminalThemes.Resolve("tango").Background);
+        Assert.Equal("midnight-slate", TerminalThemes.Resolve("unknown-theme").Id);
+    }
 }
