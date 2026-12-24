@@ -22,8 +22,10 @@ public partial class CmdTerminalControl : System.Windows.Controls.UserControl, I
     private bool _terminalReady;
     private bool _disposed;
     private bool _started;
+    private static readonly JsonSerializerOptions JsonOpts = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
     private readonly object _queueLock = new();
-    private readonly List<string> _pendingOutput = new();
+    private readonly StringBuilder _pendingOutput = new();
+    private bool _flushScheduled;
 
     public event Action<SessionState, string?>? StateChanged;
 
@@ -50,10 +52,8 @@ public partial class CmdTerminalControl : System.Windows.Controls.UserControl, I
 
         try
         {
-            EnsureAssetsExtracted();
-
-            var env = await CoreWebView2Environment.CreateAsync(
-                userDataFolder: PortablePaths.WebView2DataDirectory);
+            var assetsDir = SharedWebViewEnvironment.EnsureAssetsExtracted();
+            var env = await SharedWebViewEnvironment.GetAsync();
 
             await TerminalWebView.EnsureCoreWebView2Async(env);
 
@@ -65,7 +65,7 @@ public partial class CmdTerminalControl : System.Windows.Controls.UserControl, I
 
             core.SetVirtualHostNameToFolderMapping(
                 VirtualHostName,
-                AssetsExtractDirectory,
+                assetsDir,
                 CoreWebView2HostResourceAccessKind.Allow);
 
             core.WebMessageReceived += OnWebMessageReceived;
@@ -80,32 +80,6 @@ public partial class CmdTerminalControl : System.Windows.Controls.UserControl, I
             FallbackMessage.Text = $"No se pudo iniciar la consola embebida (WebView2): {ex.Message}";
             SetState(SessionState.Error, "WebView2 no disponible");
         }
-    }
-
-    private static string AssetsExtractDirectory =>
-        Path.Combine(PortablePaths.DataDirectory, "terminal-assets");
-
-    private static void EnsureAssetsExtracted()
-    {
-        var dir = AssetsExtractDirectory;
-        Directory.CreateDirectory(dir);
-        var asm = Assembly.GetExecutingAssembly();
-
-        ExtractAsset(asm, "SSHminator.App.Assets.terminal.html", Path.Combine(dir, "terminal.html"));
-        ExtractAsset(asm, "SSHminator.App.Assets.xterm.js", Path.Combine(dir, "xterm.js"));
-        ExtractAsset(asm, "SSHminator.App.Assets.xterm.css", Path.Combine(dir, "xterm.css"));
-        ExtractAsset(asm, "SSHminator.App.Assets.addon-fit.js", Path.Combine(dir, "addon-fit.js"));
-    }
-
-    private static void ExtractAsset(Assembly asm, string resourceName, string destination)
-    {
-        var shouldWrite = !File.Exists(destination) || destination.EndsWith("terminal.html", StringComparison.OrdinalIgnoreCase);
-        if (!shouldWrite) return;
-
-        using var stream = asm.GetManifestResourceStream(resourceName);
-        if (stream == null) return;
-        using var fs = File.Create(destination);
-        stream.CopyTo(fs);
     }
 
     private void OnWebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
@@ -266,30 +240,38 @@ public partial class CmdTerminalControl : System.Windows.Controls.UserControl, I
 
     private void QueueOrWriteOutput(string text)
     {
-        if (_disposed) return;
-        if (!_terminalReady)
+        if (_disposed || string.IsNullOrEmpty(text)) return;
+
+        bool scheduleFlush = false;
+        lock (_queueLock)
         {
-            lock (_queueLock) _pendingOutput.Add(text);
-            return;
+            _pendingOutput.Append(text);
+            if (_terminalReady && !_flushScheduled)
+            {
+                _flushScheduled = true;
+                scheduleFlush = true;
+            }
         }
 
-        Dispatcher.BeginInvoke(() =>
+        if (scheduleFlush)
         {
-            if (!_disposed && _terminalReady)
-                PostToWeb(new { type = "write", data = text });
-        });
+            Dispatcher.BeginInvoke(FlushPendingOutput);
+        }
     }
 
     private void FlushPendingOutput()
     {
-        List<string> items;
+        string batch;
         lock (_queueLock)
         {
-            items = new List<string>(_pendingOutput);
+            _flushScheduled = false;
+            if (_pendingOutput.Length == 0) return;
+            batch = _pendingOutput.ToString();
             _pendingOutput.Clear();
         }
-        foreach (var item in items)
-            PostToWeb(new { type = "write", data = item });
+
+        if (!_disposed && _terminalReady)
+            PostToWeb(new { type = "write", data = batch });
     }
 
     private void PostToWeb(object payload)
@@ -298,10 +280,7 @@ public partial class CmdTerminalControl : System.Windows.Controls.UserControl, I
         {
             if (!_disposed && TerminalWebView.CoreWebView2 != null)
             {
-                var json = JsonSerializer.Serialize(payload, new JsonSerializerOptions
-                {
-                    PropertyNamingPolicy = JsonNamingPolicy.CamelCase
-                });
+                var json = JsonSerializer.Serialize(payload, JsonOpts);
                 TerminalWebView.CoreWebView2.PostWebMessageAsString(json);
             }
         }

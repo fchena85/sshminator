@@ -113,7 +113,7 @@ public sealed class SshSession : IDisposable
                     Math.Max(initialRows, 5),
                     0,
                     0,
-                    65536,
+                    131072,
                     terminalModes);
 
                 _client = client;
@@ -185,9 +185,9 @@ public sealed class SshSession : IDisposable
 
     private async Task ReadLoopAsync(CancellationToken token)
     {
-        var buffer = new byte[8192];
+        var buffer = new byte[32768];
         var decoder = Encoding.UTF8.GetDecoder();
-        var charBuffer = new char[8192];
+        var charBuffer = new char[32768];
 
         try
         {
@@ -201,7 +201,7 @@ public sealed class SshSession : IDisposable
                 {
                     if (_client is not { IsConnected: true })
                         break;
-                    await Task.Delay(15, token);
+                    await Task.Delay(4, token);
                     continue;
                 }
 

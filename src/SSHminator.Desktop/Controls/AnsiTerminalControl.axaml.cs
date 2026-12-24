@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Text;
 using System.Text.RegularExpressions;
 using Avalonia;
@@ -14,15 +13,26 @@ namespace SSHminator.Desktop.Controls;
 
 public partial class AnsiTerminalControl : UserControl
 {
-    private const int MaxRuns = 1800;
+    private const int MaxRuns = 800;
+    private const int TrimTargetRuns = 650;
 
     private static readonly Regex OscRegex = new(@"\x1B\][^\x07\x1B]*(?:\x07|\x1B\\)", RegexOptions.Compiled);
     private static readonly Regex TokenRegex = new(@"\x1B\[([0-9;?]*?)([@-~])", RegexOptions.Compiled);
 
     private TerminalThemePreset _theme = TerminalThemes.Resolve(TerminalThemes.Presets[0].Id);
-    private IBrush _currentFg;
+    private IBrush _defaultFg = Brushes.LightGray;
+    private readonly IBrush[] _ansiNormal = new IBrush[8];
+    private readonly IBrush[] _ansiBright = new IBrush[8];
+
+    private IBrush _currentFg = Brushes.LightGray;
     private IBrush? _currentBg;
     private bool _bold;
+
+    private readonly object _pendingLock = new();
+    private readonly StringBuilder _pendingText = new();
+    private bool _flushScheduled;
+    private uint _lastCols;
+    private uint _lastRows;
 
     public event Action<string>? InputSubmitted;
     public event Action<uint, uint>? TerminalResized;
@@ -31,7 +41,7 @@ public partial class AnsiTerminalControl : UserControl
     {
         InitializeComponent();
 
-        _currentFg = Brush.Parse(_theme.Foreground);
+        CacheThemeBrushes();
 
         AddHandler(KeyDownEvent, OnTerminalKeyDown, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         AddHandler(TextInputEvent, OnTerminalTextInput, Avalonia.Interactivity.RoutingStrategies.Tunnel);
@@ -41,13 +51,37 @@ public partial class AnsiTerminalControl : UserControl
         SizeChanged += (_, _) => NotifyResize();
     }
 
+    private void CacheThemeBrushes()
+    {
+        _defaultFg = Brush.Parse(_theme.Foreground);
+        _currentFg = _defaultFg;
+
+        _ansiNormal[0] = Brush.Parse(_theme.Black);
+        _ansiNormal[1] = Brush.Parse(_theme.Red);
+        _ansiNormal[2] = Brush.Parse(_theme.Green);
+        _ansiNormal[3] = Brush.Parse(_theme.Yellow);
+        _ansiNormal[4] = Brush.Parse(_theme.Blue);
+        _ansiNormal[5] = Brush.Parse(_theme.Magenta);
+        _ansiNormal[6] = Brush.Parse(_theme.Cyan);
+        _ansiNormal[7] = Brush.Parse(_theme.White);
+
+        _ansiBright[0] = Brush.Parse(_theme.BrightBlack);
+        _ansiBright[1] = Brush.Parse(_theme.BrightRed);
+        _ansiBright[2] = Brush.Parse(_theme.BrightGreen);
+        _ansiBright[3] = Brush.Parse(_theme.BrightYellow);
+        _ansiBright[4] = Brush.Parse(_theme.BrightBlue);
+        _ansiBright[5] = Brush.Parse(_theme.BrightMagenta);
+        _ansiBright[6] = Brush.Parse(_theme.BrightCyan);
+        _ansiBright[7] = Brush.Parse(_theme.BrightWhite);
+    }
+
     public void ApplyTheme(string? themeId, string? fontFamily, double fontSize)
     {
         _theme = TerminalThemes.Resolve(themeId);
         RootBorder.Background = Brush.Parse(_theme.Background);
         OutputBlock.Foreground = Brush.Parse(_theme.Foreground);
         OutputBlock.SelectionBrush = Brush.Parse(_theme.SelectionBackground);
-        _currentFg = Brush.Parse(_theme.Foreground);
+        CacheThemeBrushes();
         _currentBg = null;
 
         if (!string.IsNullOrWhiteSpace(fontFamily))
@@ -60,12 +94,14 @@ public partial class AnsiTerminalControl : UserControl
 
     public void Clear()
     {
+        lock (_pendingLock)
+        {
+            _pendingText.Clear();
+        }
         Dispatcher.UIThread.Post(() =>
         {
             OutputBlock.Inlines?.Clear();
-            _currentFg = Brush.Parse(_theme.Foreground);
-            _currentBg = null;
-            _bold = false;
+            ResetSgr();
         });
     }
 
@@ -73,14 +109,43 @@ public partial class AnsiTerminalControl : UserControl
     {
         if (string.IsNullOrEmpty(text)) return;
 
-        // Strip OSC sequences (window title, etc.) and normalize BEL
-        var cleaned = OscRegex.Replace(text, string.Empty).Replace("\a", string.Empty);
-
-        Dispatcher.UIThread.Post(() =>
+        bool schedule = false;
+        lock (_pendingLock)
         {
-            var inlines = OutputBlock.Inlines ??= new InlineCollection();
-            int idx = 0;
+            _pendingText.Append(text);
+            if (!_flushScheduled)
+            {
+                _flushScheduled = true;
+                schedule = true;
+            }
+        }
 
+        if (schedule)
+        {
+            Dispatcher.UIThread.Post(FlushPendingOutput, DispatcherPriority.Background);
+        }
+    }
+
+    private void FlushPendingOutput()
+    {
+        string raw;
+        lock (_pendingLock)
+        {
+            _flushScheduled = false;
+            if (_pendingText.Length == 0) return;
+            raw = _pendingText.ToString();
+            _pendingText.Clear();
+        }
+
+        var cleaned = raw.Contains('\x1B') || raw.Contains('\a')
+            ? OscRegex.Replace(raw, string.Empty).Replace("\a", string.Empty)
+            : raw;
+
+        var inlines = OutputBlock.Inlines ??= new InlineCollection();
+        int idx = 0;
+
+        if (cleaned.Contains('\x1B'))
+        {
             foreach (Match m in TokenRegex.Matches(cleaned))
             {
                 if (m.Index > idx)
@@ -94,33 +159,33 @@ public partial class AnsiTerminalControl : UserControl
                 {
                     ApplySgr(paramStr);
                 }
-                else if (cmd is "J" && paramStr == "2")
+                else if (cmd == "J" && paramStr == "2")
                 {
                     inlines.Clear();
                 }
 
                 idx = m.Index + m.Length;
             }
+        }
 
-            if (idx < cleaned.Length)
-            {
-                AppendStyledSegment(inlines, cleaned.Substring(idx));
-            }
+        if (idx < cleaned.Length)
+        {
+            AppendStyledSegment(inlines, idx == 0 ? cleaned : cleaned.Substring(idx));
+        }
 
-            while (inlines.Count > MaxRuns)
-            {
-                inlines.RemoveAt(0);
-            }
+        if (inlines.Count > MaxRuns)
+        {
+            int removeCount = inlines.Count - TrimTargetRuns;
+            inlines.RemoveRange(0, removeCount);
+        }
 
-            TerminalScroll.ScrollToEnd();
-        });
+        TerminalScroll.ScrollToEnd();
     }
 
     private void AppendStyledSegment(InlineCollection inlines, string segment)
     {
         if (string.IsNullOrEmpty(segment)) return;
 
-        // Strip lone ESC or backspace control chars cleanly
         var sb = new StringBuilder(segment.Length);
         foreach (var ch in segment)
         {
@@ -172,22 +237,22 @@ public partial class AnsiTerminalControl : UserControl
                     _bold = false;
                     break;
                 case 39:
-                    _currentFg = Brush.Parse(_theme.Foreground);
+                    _currentFg = _defaultFg;
                     break;
                 case 49:
                     _currentBg = null;
                     break;
                 case >= 30 and <= 37:
-                    _currentFg = MapAnsiColor(code - 30, bright: _bold);
+                    _currentFg = (_bold ? _ansiBright : _ansiNormal)[code - 30];
                     break;
                 case >= 90 and <= 97:
-                    _currentFg = MapAnsiColor(code - 90, bright: true);
+                    _currentFg = _ansiBright[code - 90];
                     break;
                 case >= 40 and <= 47:
-                    _currentBg = MapAnsiColor(code - 40, bright: false);
+                    _currentBg = _ansiNormal[code - 40];
                     break;
                 case >= 100 and <= 107:
-                    _currentBg = MapAnsiColor(code - 100, bright: true);
+                    _currentBg = _ansiBright[code - 100];
                     break;
             }
         }
@@ -195,34 +260,9 @@ public partial class AnsiTerminalControl : UserControl
 
     private void ResetSgr()
     {
-        _currentFg = Brush.Parse(_theme.Foreground);
+        _currentFg = _defaultFg;
         _currentBg = null;
         _bold = false;
-    }
-
-    private IBrush MapAnsiColor(int index, bool bright)
-    {
-        var hex = (index, bright) switch
-        {
-            (0, false) => _theme.Black,
-            (1, false) => _theme.Red,
-            (2, false) => _theme.Green,
-            (3, false) => _theme.Yellow,
-            (4, false) => _theme.Blue,
-            (5, false) => _theme.Magenta,
-            (6, false) => _theme.Cyan,
-            (7, false) => _theme.White,
-            (0, true) => _theme.BrightBlack,
-            (1, true) => _theme.BrightRed,
-            (2, true) => _theme.BrightGreen,
-            (3, true) => _theme.BrightYellow,
-            (4, true) => _theme.BrightBlue,
-            (5, true) => _theme.BrightMagenta,
-            (6, true) => _theme.BrightCyan,
-            (7, true) => _theme.BrightWhite,
-            _ => _theme.Foreground
-        };
-        return Brush.Parse(hex);
     }
 
     private void OnTerminalTextInput(object? sender, TextInputEventArgs e)
@@ -237,7 +277,7 @@ public partial class AnsiTerminalControl : UserControl
         var ctrl = e.KeyModifiers.HasFlag(KeyModifiers.Control);
         var shift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
 
-        if (ctrl && e.Key == Key.V || (ctrl && shift && e.Key == Key.V))
+        if ((ctrl && e.Key == Key.V) || (ctrl && shift && e.Key == Key.V))
         {
             await PasteFromClipboardAsync();
             e.Handled = true;
@@ -330,6 +370,9 @@ public partial class AnsiTerminalControl : UserControl
         var lineH = Math.Max(12.0, OutputBlock.FontSize * 1.35);
         var cols = (uint)Math.Max(40, (int)(Bounds.Width / charW));
         var rows = (uint)Math.Max(15, (int)(Bounds.Height / lineH));
+        if (cols == _lastCols && rows == _lastRows) return;
+        _lastCols = cols;
+        _lastRows = rows;
         TerminalResized?.Invoke(cols, rows);
     }
 }
