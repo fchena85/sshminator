@@ -25,7 +25,7 @@ public sealed class SessionTabItem : INotifyPropertyChanged, IDisposable
     }
 
     public string Id { get; }
-    public ConnectionEntry Entry { get; }
+    public ConnectionEntry Entry { get; set; }
     public Control ContentControl { get; }
     public Action? DisconnectAction { get; }
 

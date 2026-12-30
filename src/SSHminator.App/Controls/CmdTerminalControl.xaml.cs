@@ -207,6 +207,15 @@ public partial class CmdTerminalControl : System.Windows.Controls.UserControl, I
         try { old?.Dispose(); } catch { }
     }
 
+    public void Reconnect()
+    {
+        if (_disposed) return;
+        if (_terminalReady)
+            PostToWeb(new { type = "clear" });
+        StartCmdProcess(100, 30);
+        FocusTerminal();
+    }
+
     public void FocusTerminal()
     {
         if (!_terminalReady || _disposed) return;

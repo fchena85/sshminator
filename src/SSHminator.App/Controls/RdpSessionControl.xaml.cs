@@ -31,8 +31,8 @@ public partial class RdpSessionControl : System.Windows.Controls.UserControl, ID
         "54D38BF7-B1EF-4479-9674-1BD6EA465258"  // MsRdpClient7NotSafeForScripting
     };
 
-    private readonly ConnectionEntry _entry;
-    private readonly string _password;
+    private ConnectionEntry _entry;
+    private string _password;
     private readonly DispatcherTimer _statusTimer;
     private EmbeddedRdpAxHost? _axHost;
     private dynamic? _ocx;
@@ -285,6 +285,18 @@ public partial class RdpSessionControl : System.Windows.Controls.UserControl, ID
 
     private void Reconnect_Click(object sender, RoutedEventArgs e)
     {
+        Reconnect(_entry, _password);
+    }
+
+    public void Reconnect(ConnectionEntry entry, string password)
+    {
+        if (_disposed) return;
+        _entry = entry;
+        _password = password;
+        EndpointText.Text = string.IsNullOrWhiteSpace(entry.Domain)
+            ? $"{entry.Username}@{entry.Host}:{entry.Port}"
+            : $"{entry.Domain}\\{entry.Username}@{entry.Host}:{entry.Port}";
+
         DisconnectCore();
         if (_ocx == null)
             InitializeAndConnect();

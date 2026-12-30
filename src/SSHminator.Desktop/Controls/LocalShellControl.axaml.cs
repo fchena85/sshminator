@@ -49,6 +49,12 @@ public partial class LocalShellControl : UserControl, IDisposable
         Terminal.Focus();
     }
 
+    public async Task ReconnectAsync()
+    {
+        Terminal.Clear();
+        await StartAsync();
+    }
+
     public void Dispose()
     {
         _shell.Dispose();

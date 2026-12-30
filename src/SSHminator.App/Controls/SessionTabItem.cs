@@ -14,7 +14,7 @@ public sealed class SessionTabItem : INotifyPropertyChanged, IDisposable
     private bool _isHiddenInBackground;
 
     public string TabId { get; } = Guid.NewGuid().ToString("N");
-    public ConnectionEntry Connection { get; }
+    public ConnectionEntry Connection { get; set; }
     public ConnectionProtocol Protocol => Connection.Protocol;
     public System.Windows.Controls.UserControl View { get; }
     private readonly Action _disposeAction;

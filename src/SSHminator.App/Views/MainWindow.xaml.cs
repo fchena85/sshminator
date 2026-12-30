@@ -270,60 +270,8 @@ public partial class MainWindow : Window
             }
         }
 
-        string? warning = null;
-        string password = string.Empty;
-        if (entry.Protocol != ConnectionProtocol.Cmd &&
-            !_protector.TryUnprotect(entry.ProtectedPassword, out password, out var decryptWarning))
-        {
-            warning = decryptWarning;
-        }
-
-        var sessionEntry = entry;
-        if (entry.Protocol is ConnectionProtocol.Ssh or ConnectionProtocol.Rdp &&
-            (string.IsNullOrWhiteSpace(entry.Username) || string.IsNullOrEmpty(password)))
-        {
-            _guakeController.SetSuppressBlurHide(true);
-            try
-            {
-                var prompt = new CredentialsPromptDialog(entry, password) { Owner = this };
-                if (prompt.ShowDialog() != true)
-                    return;
-
-                password = prompt.EnteredPassword;
-                if (prompt.SaveToProfile)
-                {
-                    entry.Username = prompt.EnteredUsername;
-                    entry.ProtectedPassword = string.IsNullOrEmpty(password) ? null : _protector.Protect(password);
-                    entry.UpdatedAt = DateTimeOffset.UtcNow;
-                    _store.SaveWorkspace(_workspace);
-                    RebuildTree();
-                }
-                else
-                {
-                    sessionEntry = new ConnectionEntry
-                    {
-                        Id = entry.Id,
-                        Name = entry.Name,
-                        FolderId = entry.FolderId,
-                        Protocol = entry.Protocol,
-                        Host = entry.Host,
-                        Port = entry.Port,
-                        Username = prompt.EnteredUsername,
-                        Domain = entry.Domain,
-                        SshVersion = entry.SshVersion,
-                        AccentColor = entry.AccentColor,
-                        Notes = entry.Notes,
-                        RdpSmartSizing = entry.RdpSmartSizing,
-                        RdpRedirectClipboard = entry.RdpRedirectClipboard,
-                        RdpIgnoreCertWarnings = entry.RdpIgnoreCertWarnings
-                    };
-                }
-            }
-            finally
-            {
-                _guakeController.SetSuppressBlurHide(false);
-            }
-        }
+        if (!TryResolveSessionCredentials(entry, out var sessionEntry, out var password, out var warning))
+            return;
 
         System.Windows.Controls.UserControl view;
         SessionTabItem? tabRef = null;
@@ -1012,6 +960,92 @@ public partial class MainWindow : Window
         {
             ssh.CloseSftp();
         }
+    }
+
+    private async void TabCtxReconnect_Click(object sender, RoutedEventArgs e)
+    {
+        var tab = GetTabFromMenuItem(sender);
+        if (tab == null) return;
+
+        var configuredEntry = _workspace.Connections.FirstOrDefault(c => c.Id == tab.Connection.Id) ?? tab.Connection;
+        if (!TryResolveSessionCredentials(configuredEntry, out var sessionEntry, out var password, out _))
+            return;
+
+        tab.Connection = sessionEntry;
+        tab.Title = sessionEntry.Name;
+        ActivateTab(tab);
+
+        if (tab.View is SshTerminalControl ssh)
+            await ssh.ReconnectAsync(sessionEntry, password);
+        else if (tab.View is RdpSessionControl rdp)
+            rdp.Reconnect(sessionEntry, password);
+        else if (tab.View is CmdTerminalControl cmd)
+            cmd.Reconnect();
+    }
+
+    private bool TryResolveSessionCredentials(
+        ConnectionEntry entry,
+        out ConnectionEntry sessionEntry,
+        out string password,
+        out string? warning)
+    {
+        warning = null;
+        password = string.Empty;
+        sessionEntry = entry;
+
+        if (entry.Protocol != ConnectionProtocol.Cmd &&
+            !_protector.TryUnprotect(entry.ProtectedPassword, out password, out var decryptWarning))
+        {
+            warning = decryptWarning;
+        }
+
+        if (entry.Protocol is ConnectionProtocol.Ssh or ConnectionProtocol.Rdp &&
+            (string.IsNullOrWhiteSpace(entry.Username) || string.IsNullOrEmpty(password)))
+        {
+            _guakeController.SetSuppressBlurHide(true);
+            try
+            {
+                var prompt = new CredentialsPromptDialog(entry, password) { Owner = this };
+                if (prompt.ShowDialog() != true)
+                    return false;
+
+                password = prompt.EnteredPassword;
+                if (prompt.SaveToProfile)
+                {
+                    entry.Username = prompt.EnteredUsername;
+                    entry.ProtectedPassword = string.IsNullOrEmpty(password) ? null : _protector.Protect(password);
+                    entry.UpdatedAt = DateTimeOffset.UtcNow;
+                    _store.SaveWorkspace(_workspace);
+                    RebuildTree();
+                }
+                else
+                {
+                    sessionEntry = new ConnectionEntry
+                    {
+                        Id = entry.Id,
+                        Name = entry.Name,
+                        FolderId = entry.FolderId,
+                        Protocol = entry.Protocol,
+                        Host = entry.Host,
+                        Port = entry.Port,
+                        Username = prompt.EnteredUsername,
+                        Domain = entry.Domain,
+                        SshVersion = entry.SshVersion,
+                        AccentColor = entry.AccentColor,
+                        Notes = entry.Notes,
+                        RdpSmartSizing = entry.RdpSmartSizing,
+                        RdpRedirectClipboard = entry.RdpRedirectClipboard,
+                        RdpIgnoreCertWarnings = entry.RdpIgnoreCertWarnings
+                    };
+                }
+            }
+            finally
+            {
+                _guakeController.SetSuppressBlurHide(false);
+            }
+        }
+
+        return true;
     }
 
     private void TabCtxDuplicate_Click(object sender, RoutedEventArgs e)

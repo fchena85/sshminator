@@ -80,6 +80,7 @@
                                                 <MenuItem Header="📂 Abrir / Cerrar SFTP" Click="OnTabToggleSftpClick" Tag="{Binding}" />
                                                 <MenuItem Header="👻 Ocultar en segundo plano" Click="OnTabHideBackgroundClick" Tag="{Binding}" />
                                                 <Separator />
+                                                <MenuItem Header="🔄 Reconectar" Click="OnTabReconnectClick" Tag="{Binding}" />
                                                 <MenuItem Header="✕ Cerrar pestaña" Click="OnTabCloseClick" Tag="{Binding}" />
                                             </ContextMenu>
                                         </Border.ContextMenu>

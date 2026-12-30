@@ -432,6 +432,57 @@ public partial class MainWindow : Window
         }
     }
 
+    private async void OnTabReconnectClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Control { Tag: SessionTabItem tab })
+            return;
+
+        if (tab.ContentControl is LocalShellControl shell)
+        {
+            ActivateTab(tab);
+            await shell.ReconnectAsync();
+            TxtStatus.Text = $"Shell local '{tab.Title}' reconectada.";
+            return;
+        }
+
+        if (tab.ContentControl is not SshSessionControl ssh)
+            return;
+
+        var configuredEntry = _workspace.Connections.FirstOrDefault(c => c.Id == tab.Entry.Id) ?? tab.Entry;
+        var username = configuredEntry.Username;
+        var password = string.Empty;
+        var hasStoredPassword = !string.IsNullOrEmpty(configuredEntry.ProtectedPassword)
+                                && _protector.TryUnprotect(configuredEntry.ProtectedPassword, out password, out _);
+
+        if (string.IsNullOrWhiteSpace(username) || !hasStoredPassword)
+        {
+            var prompt = new CredentialsPromptDialog(configuredEntry.Name, username);
+            var creds = await prompt.ShowDialog<CredentialsResult?>(this);
+            if (creds is null) return;
+            username = creds.Username;
+            password = creds.Password;
+        }
+
+        var runtimeEntry = new ConnectionEntry
+        {
+            Id = configuredEntry.Id,
+            FolderId = configuredEntry.FolderId,
+            Name = configuredEntry.Name,
+            Protocol = configuredEntry.Protocol,
+            Host = configuredEntry.Host,
+            Port = configuredEntry.Port,
+            Username = username,
+            SshVersion = configuredEntry.SshVersion,
+            Domain = configuredEntry.Domain
+        };
+
+        tab.Entry = runtimeEntry;
+        tab.Title = runtimeEntry.Name;
+        ActivateTab(tab);
+        await ssh.ReconnectAsync(runtimeEntry, password);
+        TxtStatus.Text = $"'{runtimeEntry.Name}' reconectado.";
+    }
+
     private void OnTabCloseClick(object? sender, RoutedEventArgs e)
     {
         if (sender is Control { Tag: SessionTabItem tab })

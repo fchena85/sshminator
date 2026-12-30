@@ -14,8 +14,8 @@ namespace SSHminator.App.Controls;
 public partial class SshTerminalControl : System.Windows.Controls.UserControl, IDisposable
 {
     private const string VirtualHostName = "sshminator.local";
-    private readonly ConnectionEntry _entry;
-    private readonly string _password;
+    private ConnectionEntry _entry;
+    private string _password;
     private readonly AppSettings _settings;
     private readonly SshSession _session = new();
     private SftpBrowserControl? _sftpControl;
@@ -354,8 +354,23 @@ public partial class SshTerminalControl : System.Windows.Controls.UserControl, I
 
     private async void Reconnect_Click(object sender, RoutedEventArgs e)
     {
+        await ReconnectAsync(_entry, _password);
+    }
+
+    public async Task ReconnectAsync(ConnectionEntry entry, string password)
+    {
         if (_disposed) return;
-        PostToWeb(new { type = "clear" });
+        _entry = entry;
+        _password = password;
+        ProtocolBadge.Text = entry.SshVersion == SshProtocolVersion.Ssh1 ? "SSH-1" : "SSH-2";
+        EndpointText.Text = $"{entry.Username}@{entry.Host}:{entry.Port}";
+
+        if (IsSftpOpen)
+            CloseSftp();
+
+        if (_terminalReady)
+            PostToWeb(new { type = "clear" });
+
         await _session.ConnectAsync(_entry, _password);
         FocusTerminal();
     }

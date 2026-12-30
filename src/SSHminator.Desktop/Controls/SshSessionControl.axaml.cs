@@ -9,8 +9,8 @@ namespace SSHminator.Desktop.Controls;
 
 public partial class SshSessionControl : UserControl, IDisposable
 {
-    private readonly ConnectionEntry _entry;
-    private readonly string _password;
+    private ConnectionEntry _entry;
+    private string _password;
     private readonly SshSession _session = new();
     private SftpBrowserControl? _sftpControl;
     private uint _cols = 100;
@@ -73,6 +73,18 @@ public partial class SshSessionControl : UserControl, IDisposable
         Terminal.AppendText($"\x1b[36mConectando a {_entry.Username}@{_entry.Host}:{_entry.Port}...\x1b[0m\r\n");
         await _session.ConnectAsync(_entry, _password, _cols, _rows);
         Terminal.Focus();
+    }
+
+    public async Task ReconnectAsync(ConnectionEntry entry, string password)
+    {
+        _entry = entry;
+        _password = password;
+        TxtEndpoint.Text = $"{entry.Username}@{entry.Host}:{entry.Port}";
+
+        if (_sftpOpen)
+            CloseSftp();
+
+        await ConnectAsync();
     }
 
     public async Task ToggleSftpAsync()

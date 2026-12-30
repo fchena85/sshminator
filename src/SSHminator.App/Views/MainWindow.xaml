@@ -349,6 +349,7 @@
                                                         <MenuItem x:Name="TabCtxCloseSftp" Header="✕ Cerrar panel SFTP" Foreground="#FDA4AF" Click="TabCtxCloseSftp_Click" />
                                                         <MenuItem x:Name="TabCtxHideCmd" Header="👻 Ocultar en segundo plano" FontWeight="SemiBold" Foreground="#FBBF24" Click="TabCtxHideInBackground_Click" />
                                                         <Separator x:Name="TabCtxSftpSep" />
+                                                        <MenuItem x:Name="TabCtxReconnect" Header="🔄 Reconectar" FontWeight="SemiBold" Foreground="#38BDF8" Click="TabCtxReconnect_Click" />
                                                         <MenuItem Header="⧉ Abrir otra instancia" Click="TabCtxDuplicate_Click" />
                                                         <MenuItem Header="× Cerrar pestaña" Foreground="#FDA4AF" Click="TabCtxClose_Click" />
                                                     </ContextMenu>
